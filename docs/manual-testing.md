@@ -30,5 +30,5 @@ On Linux activate the environment and use `python` for the same commands.
 - Primary screen available work area is used; multiple-monitor selection and an overflow policy for very many timers remain open.
 - Default sizes are 43 and 96 logical pixels, individual and group; animation duration is 240 ms. These are initial values for validation.
 - Windows taskbar theme uses SystemUsesLightTheme. Linux falls back to the Qt palette; compositor behavior needs testing.
-- Natural expiration uses an original short tone; if the multimedia backend cannot load it, the system beep is used. Simultaneous expiration plays one tone.
+- Natural expiration uses an original short WAV tone, played asynchronously by Windows winsound or by an available Linux system audio player (paplay, pw-play, aplay). If native playback fails or is unavailable, the system beep is used. Simultaneous expiration plays one tone. Neither Qt Multimedia nor FFmpeg is required.
 - Installer, single-instance protection, startup options, Windows GUI testing, and Wayland validation are deferred.

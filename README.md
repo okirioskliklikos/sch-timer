@@ -20,7 +20,7 @@ python -m pytest
 python -m sch_timer
 ```
 
-Use the tray icon to manage the timers. The graphical application requires PySide6 and a desktop system tray.
+Use the tray icon to manage the timers. The graphical application requires PySide6-Essentials and a desktop system tray. On Windows the WAV sound uses winsound; on Linux it uses an available native audio command (paplay, pw-play, aplay). A system beep is the fallback. No Qt Multimedia or FFmpeg dependency is required.
 
 For icon/sound regeneration, install the optional `assets` extra and run `python tools/generate_assets.py`.
 

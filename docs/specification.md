@@ -28,7 +28,7 @@ Both Add submenus provide initial duration presets in minutes: 1, 2, 3, 4, 5, 7,
 - Windows desktop support and an installer are required. Linux support should be investigated and documented, especially under Wayland.
 
 ## Technical approach
-Python 3.11+, PySide6/Qt for UI, separate countdown domain logic with a monotonic clock, platform-specific integration where necessary, pytest, PyInstaller and Inno Setup. The initial implementation uses Python 3.11+, PySide6/Qt, monotonic countdowns, persistent QSettings, and pytest-compatible unittest tests. PyInstaller/Inno Setup packaging and native platform behavior will be validated in later PRs.
+Python 3.11+, PySide6/Qt for UI, separate countdown domain logic with a monotonic clock, platform-specific integration where necessary, pytest, PyInstaller and Inno Setup. The initial implementation uses Python 3.11+, PySide6/Qt, monotonic countdowns, persistent QSettings, and pytest-compatible unittest tests. Only PySide6-Essentials is required: expiration audio uses native WAV playback (winsound on Windows, an available system audio command on Linux), with a system beep fallback. Qt Multimedia and FFmpeg are not required. PyInstaller/Inno Setup packaging and native platform behavior will be validated in later PRs.
 
 ## Open decisions
 - Exact overlay font, default pixel sizes with DPI scaling, individual color palette and animation timing.

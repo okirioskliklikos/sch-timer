@@ -1,9 +1,8 @@
 """System tray controller and desktop overlays."""
 import sys
 from pathlib import Path
-from PySide6.QtCore import QPoint, QSettings, QTimer, QUrl
+from PySide6.QtCore import QPoint, QSettings, QTimer
 from PySide6.QtGui import QAction, QColor, QIcon, QPalette
-from PySide6.QtMultimedia import QSoundEffect
 from PySide6.QtWidgets import (
     QApplication, QDialog, QInputDialog, QMenu, QMessageBox, QSystemTrayIcon,
 )
@@ -11,6 +10,7 @@ from . import APP_NAME
 from .dialogs import SettingsDialog
 from .overlay import TimerOverlay
 from .settings import Preferences
+from .sound import SoundPlayer
 from .theme import light_taskbar
 from .timers import TimerManager, MAX_MINUTES, format_time
 
@@ -45,9 +45,7 @@ class Controller:
         self._update_theme()
         self.tray.show()
 
-        self.sound = QSoundEffect(app)
-        self.sound.setSource(QUrl.fromLocalFile(str(ASSETS / "expire.wav")))
-        self.sound.setVolume(0.35)
+        self.sound = SoundPlayer(ASSETS / "expire.wav")
 
         self.refresh = QTimer(app)
         self.refresh.setInterval(100)
@@ -176,12 +174,12 @@ class Controller:
             w.move_to(QPoint(rect.x() + (rect.width() - w.width()) // 2, rect.y() + MARGIN))
 
     def _tick(self):
+        if self.sound.poll_failed():
+            self.app.beep()
         expired = self.manager.expire()
         if expired:
             # One subtle signal for timers that end on the same tick.
-            if self.sound.status() == QSoundEffect.Status.Ready:
-                self.sound.play()
-            else:
+            if not self.sound.play():
                 self.app.beep()
             for timer in expired:
                 self._retire(timer.id, animate=not timer.group)
@@ -213,6 +211,7 @@ class Controller:
     def _cleanup(self):
         self.refresh.stop()
         self.theme_timer.stop()
+        self.sound.close()
         for widget in [*self.windows.values(), *self.departing]:
             widget.close()
         self.tray.hide()
