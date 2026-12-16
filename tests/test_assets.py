@@ -1,4 +1,5 @@
 import unittest
+import struct
 import wave
 from pathlib import Path
 from xml.etree import ElementTree
@@ -23,4 +24,7 @@ class AssetTests(unittest.TestCase):
     def test_sound(self):
         with wave.open(str(self.assets / "expire.wav")) as audio:
             self.assertEqual(audio.getnchannels(), 1)
-            self.assertLess(audio.getnframes() / audio.getframerate(), .5)
+            self.assertLess(audio.getnframes() / audio.getframerate(), .75)
+            self.assertGreater(audio.getnframes() / audio.getframerate(), .4)
+            samples = struct.unpack('<' + 'h' * audio.getnframes(), audio.readframes(audio.getnframes()))
+            self.assertGreater(max(abs(sample) for sample in samples), 10000)

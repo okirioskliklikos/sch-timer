@@ -22,6 +22,9 @@ class OverlayTest(unittest.TestCase):
                      Qt.WindowType.WindowDoesNotAcceptFocus,
                      Qt.WindowType.WindowStaysOnTopHint):
             self.assertTrue(widget.windowFlags() & flag)
+        self.assertAlmostEqual(widget.windowOpacity(), .75, delta=.01)
+        widget.set_opacity(50)
+        self.assertAlmostEqual(widget.windowOpacity(), .5, delta=.01)
         widget.set_text("01:00")
         initial = widget.width()
         self.assertFalse(widget.grab().isNull())
@@ -29,3 +32,19 @@ class OverlayTest(unittest.TestCase):
         self.assertGreater(widget.width(), initial)
         widget.set_size(60)
         self.assertGreater(widget.width(), initial)
+
+    def test_sound_button_and_opacity_setting(self):
+        from PySide6.QtWidgets import QPushButton
+        from sch_timer.dialogs import SettingsDialog
+        from sch_timer.settings import Preferences
+        calls = []
+        dialog = SettingsDialog(Preferences(), test_sound=lambda: calls.append(True) or True)
+        self.addCleanup(dialog.close)
+        buttons = [button for button in dialog.findChildren(QPushButton)
+                   if button.text() == "Δοκιμή ήχου"]
+        self.assertEqual(len(buttons), 1)
+        buttons[0].click()
+        self.assertEqual(calls, [True])
+        self.assertEqual(dialog.preferences().opacity, 75)
+        dialog.opacity.setValue(60)
+        self.assertEqual(dialog.preferences().opacity, 60)

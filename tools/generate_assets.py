@@ -38,13 +38,15 @@ for name,(c1,c2,tile) in schemes.items():
     im.resize((256,256),Image.Resampling.LANCZOS).save(root/f"{name}.png")
     if tile:
         im.resize((256,256),Image.Resampling.LANCZOS).save(root/"app.ico",sizes=[(16,16),(24,24),(32,32),(48,48),(64,64),(128,128),(256,256)])
-# brief original soft tone, faded envelope
-rate=22050
-with wave.open(str(root/"expire.wav"),"wb") as w:
-    w.setparams((1,2,rate,0,"NONE","not compressed"))
-    frames=[]
-    for i in range(round(rate*.24)):
-        t=i/rate; envelope=min(t/.02,1)*max(0,1-t/.24)**2
-        sample=round(7000*envelope*math.sin(2*math.pi*660*t))
-        frames.append(struct.pack("<h",sample))
+# Original two-note WAV: short attack, audible sustain, smooth decay.
+rate = 22050
+with wave.open(str(root / "expire.wav"), "wb") as w:
+    w.setparams((1, 2, rate, 0, "NONE", "not compressed"))
+    frames = []
+    for frequency, duration in ((660, .24), (880, .32)):
+        for i in range(round(rate * duration)):
+            t = i / rate
+            envelope = min(t / .025, 1, (duration - t) / .11)
+            sample = round(14000 * max(0, envelope) * math.sin(2 * math.pi * frequency * t))
+            frames.append(struct.pack("<h", sample))
     w.writeframes(b"".join(frames))

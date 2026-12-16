@@ -9,6 +9,7 @@ A lightweight desktop utility for teachers that displays countdowns on top of ex
 - Timers start immediately after selection.
 - Multiple individual timers form a list anchored at the bottom right of the screen. Each uses a randomly selected available color from the palette, avoiding duplicate active colors while possible.
 - A single group timer is shown large at the **top center** of the screen. Starting another group timer replaces the current one.
+- Both timer overlays default to 75% opacity (25% transparency of the drawn digits, outline and shadow); a shared adjustable opacity setting is persisted and applies to active and new timers.
 - Both overlay types display large, bold, tabular `MM:SS` digits with a thin black outline and soft dark shadow around the characters themselves; no visible rectangular background or frame. This maintains legibility over light and dark content.
 - Individual timer digits should be roughly 20% larger than the first mockup (approximately 43 rather than 36 preview pixels); group and individual sizes remain independently configurable. Preview pixels are illustrative, not fixed DPI-independent defaults.
 - On natural expiration, play a soft sound. Individual timers slide off the right edge; remaining individual timers reposition downward. Exact animation duration and group-expiration visuals are to be agreed.
@@ -18,13 +19,13 @@ A lightweight desktop utility for teachers that displays countdowns on top of ex
 - Προσθήκη ομαδικού (Add group)
 - Ρυθμίσεις (Settings)
 
-Both Add submenus provide initial duration presets in minutes: 1, 2, 3, 4, 5, 7, 10, 15. Existing timers of the corresponding type are listed after the presets and before `Προσαρμογή…` (Custom…). Selecting an active timer removes it. Custom opens a dialog requesting minutes and starts the chosen timer after confirmation. The settings dialog allows the user to configure visible duration presets and timer sizes for each type independently.
+Both Add submenus provide initial duration presets in minutes: 1, 2, 3, 4, 5, 7, 10, 15. Existing timers of the corresponding type are listed after the presets and before `Προσαρμογή…` (Custom…). Selecting an active timer removes it. Custom opens a dialog requesting minutes and starts the chosen timer after confirmation. The settings dialog allows the user to configure visible duration presets and timer sizes for each type independently. It also provides a shared opacity slider and a sound-test button that plays the same tone used at expiration, without starting a timer.
 
 ## Identity and distribution
 - Display name: **School Timer**.
 - Proposed Windows executable: `SchTimer.exe`; installer: `SchTimer-Setup.exe`.
 - Approved application icon: a rounded square with a dark forest-green background, a white 270° circular ring, and a light-green filled upper-right quarter sector. Use precise geometric outlines, a uniform ring thickness, and narrow gaps between the ring and sector.
-- Approved system tray icon: the same ring and quarter-sector silhouette on a transparent background, using green rather than monochrome black/white. Use a darker green palette on a light taskbar and a lighter green palette on a dark taskbar, selected automatically. Tune the gaps and stroke thickness for readability at 16×16 pixels. Production application SVG/PNG/ICO and two SVG/PNG tray variants are included in the initial implementation. The green shades are the initial implementation palette and may be refined after real tray testing.
+- Approved system tray icon: the same ring and quarter-sector silhouette on a transparent background, using green rather than monochrome black/white. Use a darker green palette on a light taskbar and a lighter green palette on a dark taskbar, selected automatically. On Windows, visible vs hidden tray placement is a user-controlled taskbar setting; document how to pin the icon in the visible area. Tune the gaps and stroke thickness for readability at 16×16 pixels. Production application SVG/PNG/ICO and two SVG/PNG tray variants are included in the initial implementation. The green shades are the initial implementation palette and may be refined after real tray testing.
 - Windows desktop support and an installer are required. Linux support should be investigated and documented, especially under Wayland.
 
 ## Technical approach

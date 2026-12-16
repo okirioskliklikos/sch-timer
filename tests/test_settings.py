@@ -23,9 +23,16 @@ class SettingsTests(unittest.TestCase):
 
     def test_roundtrip(self):
         store = FakeSettings()
-        expected = Preferences((2, 5), (), 60, 110)
+        expected = Preferences((2, 5), (), 60, 110, 85)
         expected.save(store)
         self.assertEqual(Preferences.load(store), expected)
+
+    def test_opacity_default_and_bounds(self):
+        store = FakeSettings()
+        self.assertEqual(Preferences.load(store).opacity, 75)
+        for value, expected in ((10, 25), (120, 100), ("bad", 75), (50, 50)):
+            store.setValue("overlay/opacity", value)
+            self.assertEqual(Preferences.load(store).opacity, expected)
 
     def test_preset_parsing(self):
         self.assertEqual(parse_presets("7,1,7,9"), (1, 7))

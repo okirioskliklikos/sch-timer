@@ -122,7 +122,7 @@ class Controller:
             self._remove(self.manager.group.id, animate=False)
         timer = self.manager.start(minutes, group=group)
         size = self.preferences.group_size if group else self.preferences.individual_size
-        widget = TimerOverlay(timer.color, size)
+        widget = TimerOverlay(timer.color, size, self.preferences.opacity)
         widget.set_text(format_time(timer.remaining(self.manager.clock())))
         self.windows[timer.id] = widget
         self._layout(new_id=timer.id)
@@ -179,8 +179,7 @@ class Controller:
         expired = self.manager.expire()
         if expired:
             # One subtle signal for timers that end on the same tick.
-            if not self.sound.play():
-                self.app.beep()
+            self._play_sound()
             for timer in expired:
                 self._retire(timer.id, animate=not timer.group)
             self._layout(animate=True)
@@ -198,14 +197,21 @@ class Controller:
         if resized or (screen and screen.availableGeometry() != self._geometry):
             self._layout()
 
+    def _play_sound(self):
+        started = self.sound.play()
+        if not started:
+            self.app.beep()
+        return started
+
     def _settings(self):
-        dialog = SettingsDialog(self.preferences)
+        dialog = SettingsDialog(self.preferences, test_sound=self._play_sound)
         if dialog.exec() == QDialog.DialogCode.Accepted:
             self.preferences = dialog.preferences()
             self.preferences.save(self.store)
             for timer in self.manager.active():
                 size = self.preferences.group_size if timer.group else self.preferences.individual_size
                 self.windows[timer.id].set_size(size)
+                self.windows[timer.id].set_opacity(self.preferences.opacity)
             self._layout()
 
     def _cleanup(self):

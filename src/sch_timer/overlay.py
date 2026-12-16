@@ -5,7 +5,7 @@ from PySide6.QtWidgets import QWidget
 
 
 class TimerOverlay(QWidget):
-    def __init__(self, color: str, size: int):
+    def __init__(self, color: str, size: int, opacity: int = 75):
         flags = (Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint
                  | Qt.WindowType.WindowStaysOnTopHint
                  | Qt.WindowType.WindowTransparentForInput
@@ -20,6 +20,10 @@ class TimerOverlay(QWidget):
         self._size = size
         self._animation = None
         self._set_dimensions()
+        self.set_opacity(opacity)
+
+    def set_opacity(self, percent: int):
+        self.setWindowOpacity(percent / 100)
 
     def _font(self):
         font = QFont("DejaVu Sans Mono")

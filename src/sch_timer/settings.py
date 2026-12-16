@@ -4,6 +4,7 @@ from .timers import PRESETS
 
 INDIVIDUAL_SIZE = 43
 GROUP_SIZE = 96
+DEFAULT_OPACITY = 75
 
 
 def parse_presets(value) -> tuple[int, ...]:
@@ -35,6 +36,7 @@ class Preferences:
     group_presets: tuple[int, ...] = PRESETS
     individual_size: int = INDIVIDUAL_SIZE
     group_size: int = GROUP_SIZE
+    opacity: int = DEFAULT_OPACITY
 
     @classmethod
     def load(cls, settings):
@@ -43,6 +45,7 @@ class Preferences:
             parse_presets(settings.value("group/presets")),
             parse_size(settings.value("individual/size"), INDIVIDUAL_SIZE, 20, 72),
             parse_size(settings.value("group/size"), GROUP_SIZE, 48, 180),
+            parse_size(settings.value("overlay/opacity"), DEFAULT_OPACITY, 25, 100),
         )
 
     def save(self, settings):
@@ -50,4 +53,5 @@ class Preferences:
         settings.setValue("group/presets", ",".join(map(str, self.group_presets)))
         settings.setValue("individual/size", self.individual_size)
         settings.setValue("group/size", self.group_size)
+        settings.setValue("overlay/opacity", self.opacity)
         settings.sync()

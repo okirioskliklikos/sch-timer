@@ -1,7 +1,7 @@
 """Settings and custom duration dialogs."""
 from PySide6.QtWidgets import (
     QCheckBox, QDialog, QDialogButtonBox, QFormLayout, QGroupBox,
-    QHBoxLayout, QLabel, QSlider, QVBoxLayout, QWidget,
+    QHBoxLayout, QLabel, QPushButton, QSlider, QVBoxLayout, QWidget,
 )
 from PySide6.QtCore import Qt
 from .settings import Preferences
@@ -9,7 +9,7 @@ from .timers import PRESETS
 
 
 class SettingsDialog(QDialog):
-    def __init__(self, preferences: Preferences, parent=None):
+    def __init__(self, preferences: Preferences, parent=None, *, test_sound=None):
         super().__init__(parent)
         self.setWindowTitle("School Timer — Ρυθμίσεις")
         layout = QVBoxLayout(self)
@@ -45,6 +45,38 @@ class SettingsDialog(QDialog):
             form.addRow("Μέγεθος:", controls)
             layout.addWidget(group)
             self._controls.append((checks, slider))
+        appearance = QGroupBox("Εμφάνιση")
+        appearance_form = QFormLayout(appearance)
+        opacity_controls = QWidget()
+        opacity_row = QHBoxLayout(opacity_controls)
+        opacity_row.setContentsMargins(0, 0, 0, 0)
+        self.opacity = QSlider(Qt.Orientation.Horizontal)
+        self.opacity.setRange(25, 100)
+        self.opacity.setValue(preferences.opacity)
+        opacity_label = QLabel(f"{self.opacity.value()}%")
+        self.opacity.valueChanged.connect(
+            lambda value: opacity_label.setText(f"{value}%"))
+        opacity_row.addWidget(self.opacity)
+        opacity_row.addWidget(opacity_label)
+        appearance_form.addRow("Αδιαφάνεια:", opacity_controls)
+        layout.addWidget(appearance)
+
+        audio = QGroupBox("Ήχος")
+        audio_layout = QVBoxLayout(audio)
+        button = QPushButton("Δοκιμή ήχου")
+        button.setEnabled(test_sound is not None)
+        status = QLabel()
+        status.setWordWrap(True)
+
+        def play_test():
+            started = test_sound()
+            status.setText("Δοκιμή ήχου WAV." if started else
+                           "Το WAV δεν ξεκίνησε. Δοκιμή ήχου συστήματος.")
+
+        button.clicked.connect(play_test)
+        audio_layout.addWidget(button)
+        audio_layout.addWidget(status)
+        layout.addWidget(audio)
         buttons = QDialogButtonBox()
         buttons.addButton("Αποθήκευση", QDialogButtonBox.ButtonRole.AcceptRole)
         buttons.addButton("Άκυρο", QDialogButtonBox.ButtonRole.RejectRole)
@@ -57,5 +89,5 @@ class SettingsDialog(QDialog):
         return Preferences(
             tuple(value for value, check in individual.items() if check.isChecked()),
             tuple(value for value, check in group.items() if check.isChecked()),
-            i_size.value(), g_size.value(),
+            i_size.value(), g_size.value(), self.opacity.value(),
         )
