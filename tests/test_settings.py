@@ -23,7 +23,7 @@ class SettingsTests(unittest.TestCase):
 
     def test_roundtrip(self):
         store = FakeSettings()
-        expected = Preferences((2, 5), (), 60, 110, 85)
+        expected = Preferences((2, 5), (), 60, 110, 85, 'device-key')
         expected.save(store)
         self.assertEqual(Preferences.load(store), expected)
 

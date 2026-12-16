@@ -198,15 +198,19 @@ class Controller:
         if resized or (screen and screen.availableGeometry() != self._geometry):
             self._layout()
 
-    def _play_sound(self):
-        started = self.sound.play()
+    def _play_sound(self, device_key=None):
+        testing = device_key is not None
+        started = self.sound.play(self.preferences.output_device if not testing else device_key,
+                                  testing=testing)
         if not started:
             self.app.beep()
         return started
 
     def _settings(self):
         dialog = SettingsDialog(self.preferences, test_sound=self._play_sound,
-                                sound_status=lambda: self.sound.status)
+                                sound_status=lambda: self.sound.status,
+                                output_choices=self.sound.output_choices(),
+                                sound_busy=self.sound.busy)
         dialog.setWindowIcon(QIcon(str(ASSETS / 'app.ico')))
         if dialog.exec() == QDialog.DialogCode.Accepted:
             self.preferences = dialog.preferences()
