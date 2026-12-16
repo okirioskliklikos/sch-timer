@@ -20,7 +20,7 @@ python -m pytest
 python -m sch_timer
 ```
 
-Use the tray icon to manage the timers. In Windows, drag the School Timer icon from the hidden-icons popup onto the visible notification area, or enable it in Settings → Personalization → Taskbar → Other system tray icons. Windows controls this placement. The graphical application requires PySide6-Essentials and a desktop system tray. On Windows the WAV sound uses winsound; on Linux it uses an available native audio command (paplay, pw-play, aplay). A system beep is the fallback. Settings include a sound-test button that uses the actual expiration sound, and adjustable opacity (default 75% opaque). No Qt Multimedia or FFmpeg dependency is required.
+Use the tray icon to manage the timers. In Windows, drag the School Timer icon from the hidden-icons popup onto the visible notification area, or enable it in Settings → Personalization → Taskbar → Other system tray icons. Windows controls this placement. The graphical application requires PySide6-Essentials and a desktop system tray. On Windows the WAV sound uses sounddevice/PortAudio on the default output device, with winsound as a fallback; on Linux it uses an available native audio command (paplay, pw-play, aplay). A system beep is the fallback. Settings include a sound-test button that uses the actual expiration sound, and adjustable opacity (default 75% opaque). The sound test displays playback backend/device or errors. No Qt Multimedia or FFmpeg dependency is required.
 
 For icon/sound regeneration, install the optional `assets` extra and run `python tools/generate_assets.py`.
 

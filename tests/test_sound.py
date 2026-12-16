@@ -8,25 +8,54 @@ class SoundTests(unittest.TestCase):
     def setUp(self):
         self.sound = SoundPlayer(Path("expire.wav"))
 
+    def test_device_pcm_resampling(self):
+        from array import array
+        from sch_timer.sound import pcm_for_device
+        asset = Path(__file__).parents[1] / "src/sch_timer/assets/expire.wav"
+        data = pcm_for_device(asset, 48000, 2)
+        samples = array("h")
+        samples.frombytes(data)
+        self.assertEqual(len(samples), round(.56 * 48000) * 2)
+        self.assertEqual(samples[::2], samples[1::2])
+        self.assertGreater(max(samples), 10000)
+
     @patch("sch_timer.sound.sys.platform", "win32")
+    @patch("sch_timer.sound.pcm_for_device", return_value=b"1234")
     @patch("sch_timer.sound.import_module")
-    def test_windows_uses_async_native_wav(self, load):
+    def test_windows_uses_portaudio_default_output(self, load, pcm):
         native = load.return_value
-        native.SND_FILENAME = 1
-        native.SND_ASYNC = 2
-        native.SND_NODEFAULT = 4
+        native.query_devices.return_value = {
+            "default_samplerate": 48000, "max_output_channels": 2, "name": "Speakers"}
         self.assertTrue(self.sound.play())
-        load.assert_called_once_with("winsound")
-        native.PlaySound.assert_called_once_with("expire.wav", 7)
+        self.sound._worker.join(timeout=2)
+        load.assert_called_once_with("sounddevice")
+        pcm.assert_called_once_with(Path("expire.wav"), 48000, 2)
+        native.RawOutputStream.assert_called_once_with(
+            samplerate=48000, channels=2, dtype="int16")
+        native.RawOutputStream.return_value.__enter__.return_value.write.assert_called_once_with(b"1234")
+        self.assertIn("Speakers", self.sound.status)
+        self.assertFalse(self.sound.poll_failed())
 
     @patch("sch_timer.sound.sys.platform", "win32")
     @patch("sch_timer.sound.import_module")
-    def test_windows_failure_requests_fallback(self, load):
-        load.return_value.SND_FILENAME = 1
-        load.return_value.SND_ASYNC = 2
-        load.return_value.SND_NODEFAULT = 4
-        load.return_value.PlaySound.side_effect = RuntimeError
-        self.assertFalse(self.sound.play())
+    def test_portaudio_failure_uses_winsound(self, load):
+        native = Mock()
+        native.SND_FILENAME = 1
+        native.SND_NODEFAULT = 4
+        load.side_effect = [ImportError("sounddevice unavailable"), native]
+        self.assertTrue(self.sound.play())
+        self.sound._worker.join(timeout=2)
+        native.PlaySound.assert_called_once_with("expire.wav", 5)
+        self.assertIn("winsound", self.sound.status)
+        self.assertFalse(self.sound.poll_failed())
+
+    @patch("sch_timer.sound.sys.platform", "win32")
+    @patch("sch_timer.sound.import_module", side_effect=ImportError)
+    def test_double_failure_reports_once(self, load):
+        self.assertTrue(self.sound.play())
+        self.sound._worker.join(timeout=2)
+        self.assertTrue(self.sound.poll_failed())
+        self.assertFalse(self.sound.poll_failed())
 
     @patch("sch_timer.sound.sys.platform", "linux")
     @patch("sch_timer.sound.shutil.which", return_value=None)

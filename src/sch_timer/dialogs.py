@@ -3,15 +3,19 @@ from PySide6.QtWidgets import (
     QCheckBox, QDialog, QDialogButtonBox, QFormLayout, QGroupBox,
     QHBoxLayout, QLabel, QPushButton, QSlider, QVBoxLayout, QWidget,
 )
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QTimer
 from .settings import Preferences
 from .timers import PRESETS
 
 
 class SettingsDialog(QDialog):
-    def __init__(self, preferences: Preferences, parent=None, *, test_sound=None):
+    def __init__(self, preferences: Preferences, parent=None, *, test_sound=None, sound_status=None):
         super().__init__(parent)
         self.setWindowTitle("School Timer — Ρυθμίσεις")
+        # A normal top-level window receives its own taskbar button.
+        self.setWindowFlags(Qt.WindowType.Window | Qt.WindowType.WindowTitleHint
+                            | Qt.WindowType.WindowSystemMenuHint
+                            | Qt.WindowType.WindowCloseButtonHint)
         layout = QVBoxLayout(self)
         self._controls = []
         for title, chosen, size, low, high in (
@@ -73,6 +77,11 @@ class SettingsDialog(QDialog):
             status.setText("Δοκιμή ήχου WAV." if started else
                            "Το WAV δεν ξεκίνησε. Δοκιμή ήχου συστήματος.")
 
+        if sound_status is not None:
+            status_timer = QTimer(self)
+            status_timer.setInterval(150)
+            status_timer.timeout.connect(lambda: status.setText(sound_status()))
+            status_timer.start()
         button.clicked.connect(play_test)
         audio_layout.addWidget(button)
         audio_layout.addWidget(status)

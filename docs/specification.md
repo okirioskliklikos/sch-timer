@@ -19,7 +19,7 @@ A lightweight desktop utility for teachers that displays countdowns on top of ex
 - Προσθήκη ομαδικού (Add group)
 - Ρυθμίσεις (Settings)
 
-Both Add submenus provide initial duration presets in minutes: 1, 2, 3, 4, 5, 7, 10, 15. Existing timers of the corresponding type are listed after the presets and before `Προσαρμογή…` (Custom…). Selecting an active timer removes it. Custom opens a dialog requesting minutes and starts the chosen timer after confirmation. The settings dialog allows the user to configure visible duration presets and timer sizes for each type independently. It also provides a shared opacity slider and a sound-test button that plays the same tone used at expiration, without starting a timer.
+Both Add submenus provide initial duration presets in minutes: 1, 2, 3, 4, 5, 7, 10, 15. Existing timers of the corresponding type are listed after the presets and before `Προσαρμογή…` (Custom…). Selecting an active timer removes it. Custom opens a dialog requesting minutes and starts the chosen timer after confirmation. The settings dialog allows the user to configure visible duration presets and timer sizes for each type independently. It also provides a shared opacity slider and a sound-test button that plays the same tone used at expiration, without starting a timer, with status/device diagnostics. Settings is a separate top-level window with the School Timer application icon in the taskbar.
 
 ## Identity and distribution
 - Display name: **School Timer**.
@@ -29,7 +29,7 @@ Both Add submenus provide initial duration presets in minutes: 1, 2, 3, 4, 5, 7,
 - Windows desktop support and an installer are required. Linux support should be investigated and documented, especially under Wayland.
 
 ## Technical approach
-Python 3.11+, PySide6/Qt for UI, separate countdown domain logic with a monotonic clock, platform-specific integration where necessary, pytest, PyInstaller and Inno Setup. The initial implementation uses Python 3.11+, PySide6/Qt, monotonic countdowns, persistent QSettings, and pytest-compatible unittest tests. Only PySide6-Essentials is required: expiration audio uses native WAV playback (winsound on Windows, an available system audio command on Linux), with a system beep fallback. Qt Multimedia and FFmpeg are not required. PyInstaller/Inno Setup packaging and native platform behavior will be validated in later PRs.
+Python 3.11+, PySide6/Qt for UI, separate countdown domain logic with a monotonic clock, platform-specific integration where necessary, pytest, PyInstaller and Inno Setup. The initial implementation uses Python 3.11+, PySide6/Qt, monotonic countdowns, persistent QSettings, and pytest-compatible unittest tests. Only PySide6-Essentials is required: expiration audio uses PCM WAV playback (sounddevice/PortAudio on Windows, with winsound fallback; an available system audio command on Linux), with a system beep fallback. Qt Multimedia and FFmpeg are not required. PyInstaller/Inno Setup packaging and native platform behavior will be validated in later PRs.
 
 ## Open decisions
 - Exact overlay font, default pixel sizes with DPI scaling, individual color palette and animation timing.

@@ -11,6 +11,7 @@ from .dialogs import SettingsDialog
 from .overlay import TimerOverlay
 from .settings import Preferences
 from .sound import SoundPlayer
+from .windows_identity import set_windows_app_identity
 from .theme import light_taskbar
 from .timers import TimerManager, MAX_MINUTES, format_time
 
@@ -204,7 +205,9 @@ class Controller:
         return started
 
     def _settings(self):
-        dialog = SettingsDialog(self.preferences, test_sound=self._play_sound)
+        dialog = SettingsDialog(self.preferences, test_sound=self._play_sound,
+                                sound_status=lambda: self.sound.status)
+        dialog.setWindowIcon(QIcon(str(ASSETS / 'app.ico')))
         if dialog.exec() == QDialog.DialogCode.Accepted:
             self.preferences = dialog.preferences()
             self.preferences.save(self.store)
@@ -224,9 +227,10 @@ class Controller:
 
 
 def main() -> int:
+    set_windows_app_identity()
     app = QApplication(sys.argv)
     app.setApplicationName(APP_NAME)
-    app.setWindowIcon(QIcon(str(ASSETS / "app.svg")))
+    app.setWindowIcon(QIcon(str(ASSETS / "app.ico")))
     app.setQuitOnLastWindowClosed(False)
     if not QSystemTrayIcon.isSystemTrayAvailable():
         QMessageBox.warning(None, APP_NAME, "Δεν βρέθηκε διαθέσιμο system tray.")

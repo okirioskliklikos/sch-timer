@@ -34,12 +34,14 @@ class OverlayTest(unittest.TestCase):
         self.assertGreater(widget.width(), initial)
 
     def test_sound_button_and_opacity_setting(self):
+        from PySide6.QtCore import Qt
         from PySide6.QtWidgets import QPushButton
         from sch_timer.dialogs import SettingsDialog
         from sch_timer.settings import Preferences
         calls = []
         dialog = SettingsDialog(Preferences(), test_sound=lambda: calls.append(True) or True)
         self.addCleanup(dialog.close)
+        self.assertEqual(dialog.windowType(), Qt.WindowType.Window)
         buttons = [button for button in dialog.findChildren(QPushButton)
                    if button.text() == "Δοκιμή ήχου"]
         self.assertEqual(len(buttons), 1)
