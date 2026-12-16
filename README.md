@@ -7,16 +7,21 @@ School Timer is a desktop utility for individual and group countdowns that remai
 - [Development workflow](AGENTS.md)
 
 ## Status
-Initial project skeleton. The timer UI, system tray and Windows installer are not yet implemented.
+First functional source version: individual and group countdowns, transparent overlays, system tray controls, persistent settings, adaptive green tray icon and original expiration tone. The Windows installer and native Windows behavior still require a dedicated implementation/verification PR.
 
 ## Development
-Python 3.11 or newer is the proposed baseline. Create a virtual environment and install the development dependencies:
+Python 3.11 or newer is required. Create a virtual environment and install the development dependencies:
 
 ```sh
 python -m venv .venv
 # Activate the virtual environment before running the following commands.
 python -m pip install -e ".[dev]"
 python -m pytest
+python -m sch_timer
 ```
 
-Windows is the required target. Linux support will be evaluated separately, including compositor constraints.
+Use the tray icon to manage the timers. In Windows, drag the School Timer icon from the hidden-icons popup onto the visible notification area, or enable it in Settings → Personalization → Taskbar → Other system tray icons. Windows controls this placement. The graphical application requires PySide6-Essentials and a desktop system tray. On Windows the WAV sound uses the standard Python winsound module on the Windows default audio output; on Linux it uses an available native audio command (paplay, pw-play, aplay). A system beep is the fallback if WAV playback fails. Settings include a sound-test button that uses the actual expiration sound, a saved alert volume slider (0–100%, default 35%, 0% mutes alerts), and adjustable opacity (default 75% opaque). The test uses the current slider value before saving. This changes only the WAV amplitude, not the Windows mixer or other applications; a fallback system beep uses the operating system's own volume. If playback is inaudible, check the School Timer application volume and output routing in the Windows mixer. No Qt Multimedia or FFmpeg dependency is required.
+
+For icon/sound regeneration, install the optional `assets` extra and run `python tools/generate_assets.py`.
+
+Windows is the required target. Linux support is best effort; in particular, Wayland may not honor global placement, always-on-top, or click-through requests from Qt. See [manual checks](docs/manual-testing.md).

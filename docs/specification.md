@@ -9,6 +9,7 @@ A lightweight desktop utility for teachers that displays countdowns on top of ex
 - Timers start immediately after selection.
 - Multiple individual timers form a list anchored at the bottom right of the screen. Each uses a randomly selected available color from the palette, avoiding duplicate active colors while possible.
 - A single group timer is shown large at the **top center** of the screen. Starting another group timer replaces the current one.
+- Both timer overlays default to 75% opacity (25% transparency of the drawn digits, outline and shadow); a shared adjustable opacity setting is persisted and applies to active and new timers.
 - Both overlay types display large, bold, tabular `MM:SS` digits with a thin black outline and soft dark shadow around the characters themselves; no visible rectangular background or frame. This maintains legibility over light and dark content.
 - Individual timer digits should be roughly 20% larger than the first mockup (approximately 43 rather than 36 preview pixels); group and individual sizes remain independently configurable. Preview pixels are illustrative, not fixed DPI-independent defaults.
 - On natural expiration, play a soft sound. Individual timers slide off the right edge; remaining individual timers reposition downward. Exact animation duration and group-expiration visuals are to be agreed.
@@ -18,23 +19,23 @@ A lightweight desktop utility for teachers that displays countdowns on top of ex
 - Προσθήκη ομαδικού (Add group)
 - Ρυθμίσεις (Settings)
 
-Both Add submenus provide initial duration presets in minutes: 1, 2, 3, 4, 5, 7, 10, 15. Existing timers of the corresponding type are listed after the presets and before `Προσαρμογή…` (Custom…). Selecting an active timer removes it. Custom opens a dialog requesting minutes and starts the chosen timer after confirmation. The settings dialog allows the user to configure visible duration presets and timer sizes for each type independently.
+Both Add submenus provide initial duration presets in minutes: 1, 2, 3, 4, 5, 7, 10, 15. Existing timers of the corresponding type are listed after the presets and before `Προσαρμογή…` (Custom…). Selecting an active timer removes it. Custom opens a dialog requesting minutes and starts the chosen timer after confirmation. The settings dialog allows the user to configure visible duration presets and timer sizes for each type independently. It also provides a shared opacity slider and an alert volume slider (0–100%; initial value 35%, 0% is silent). A sound-test button plays the same tone used at expiration, without starting a timer, using the current slider value before saving, with playback status. The saved volume applies to natural expiration; only WAV amplitude changes, not the system mixer. The system beep fallback has system-controlled volume and is not triggered when the requested volume is zero. Settings is a separate top-level window with the School Timer application icon in the taskbar.
 
 ## Identity and distribution
 - Display name: **School Timer**.
 - Proposed Windows executable: `SchTimer.exe`; installer: `SchTimer-Setup.exe`.
 - Approved application icon: a rounded square with a dark forest-green background, a white 270° circular ring, and a light-green filled upper-right quarter sector. Use precise geometric outlines, a uniform ring thickness, and narrow gaps between the ring and sector.
-- Approved system tray icon: the same ring and quarter-sector silhouette on a transparent background, using green rather than monochrome black/white. Use a darker green palette on a light taskbar and a lighter green palette on a dark taskbar, selected automatically. Tune the gaps and stroke thickness for readability at 16×16 pixels. Final production SVG/PNG/ICO assets and exact palette values will follow in the implementation PR.
+- Approved system tray icon: the same ring and quarter-sector silhouette on a transparent background, using green rather than monochrome black/white. Use a darker green palette on a light taskbar and a lighter green palette on a dark taskbar, selected automatically. On Windows, visible vs hidden tray placement is a user-controlled taskbar setting; document how to pin the icon in the visible area. Tune the gaps and stroke thickness for readability at 16×16 pixels. Production application SVG/PNG/ICO and two SVG/PNG tray variants are included in the initial implementation. The green shades are the initial implementation palette and may be refined after real tray testing.
 - Windows desktop support and an installer are required. Linux support should be investigated and documented, especially under Wayland.
 
-## Proposed technical approach (not yet implemented)
-Python 3.11+, PySide6/Qt for UI, separate countdown domain logic with a monotonic clock, platform-specific integration where necessary, pytest, PyInstaller and Inno Setup. Final dependencies, packaging and platform behavior will be validated in later PRs.
+## Technical approach
+Python 3.11+, PySide6/Qt for UI, separate countdown domain logic with a monotonic clock, platform-specific integration where necessary, pytest, PyInstaller and Inno Setup. The initial implementation uses Python 3.11+, PySide6/Qt, monotonic countdowns, persistent QSettings, and pytest-compatible unittest tests. Only PySide6-Essentials is required: expiration audio uses PCM WAV playback (standard-library winsound on Windows; an available system audio command on Linux), with a system beep fallback. Qt Multimedia and FFmpeg are not required. PyInstaller/Inno Setup packaging and native platform behavior will be validated in later PRs.
 
 ## Open decisions
 - Exact overlay font, default pixel sizes with DPI scaling, individual color palette and animation timing.
 - Multi-monitor placement, fullscreen behavior, startup options and settings persistence.
 - Group expiration effects, sound assets and behavior when the system sleeps.
-- Production icon asset exports (approved visual direction), precise colors and installer details.
+- Installer details and real 16×16 tray visibility validation.
 
 ## Acceptance testing in later PRs
 Test timer creation, concurrent countdowns, replacement of group timers, removal via menus, custom values, settings, expiration, sound, overlay focus/click-through, layout and DPI, and Windows installation/update/uninstallation. Run actual Windows integration tests before declaring Windows support complete.

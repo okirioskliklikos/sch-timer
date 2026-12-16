@@ -8,12 +8,20 @@ version = "0.1.0.dev0"
 description = "Transparent desktop countdown timers for schools"
 readme = "README.md"
 requires-python = ">=3.11"
+dependencies = ["PySide6-Essentials>=6.8,<7"]
+
+[project.gui-scripts]
+sch-timer = "sch_timer.app:main"
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+assets = ["Pillow>=10"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+sch_timer = ["assets/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
