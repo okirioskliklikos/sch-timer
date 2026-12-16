@@ -39,17 +39,19 @@ class OverlayTest(unittest.TestCase):
         from sch_timer.dialogs import SettingsDialog
         from sch_timer.settings import Preferences
         calls = []
-        dialog = SettingsDialog(Preferences(), test_sound=lambda selected: calls.append(selected) or True,
-                                output_choices=[("speaker", "Speakers — WASAPI")])
+        dialog = SettingsDialog(Preferences(), test_sound=lambda volume: calls.append(volume) or True)
         self.addCleanup(dialog.close)
         self.assertEqual(dialog.windowType(), Qt.WindowType.Window)
         buttons = [button for button in dialog.findChildren(QPushButton)
                    if button.text() == "Δοκιμή ήχου"]
         self.assertEqual(len(buttons), 1)
-        dialog.output_combo.setCurrentIndex(1)
+        dialog.volume.setValue(20)
         buttons[0].click()
-        self.assertEqual(calls, ["speaker"])
-        self.assertEqual(dialog.preferences().output_device, "speaker")
+        self.assertEqual(calls, [20])
+        self.assertEqual(dialog.preferences().volume, 20)
+        dialog.volume.setValue(0)
+        buttons[0].click()
+        self.assertEqual(calls, [20, 0])
         self.assertEqual(dialog.preferences().opacity, 75)
         dialog.opacity.setValue(60)
         self.assertEqual(dialog.preferences().opacity, 60)

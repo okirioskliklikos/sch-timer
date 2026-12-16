@@ -23,7 +23,7 @@ class SettingsTests(unittest.TestCase):
 
     def test_roundtrip(self):
         store = FakeSettings()
-        expected = Preferences((2, 5), (), 60, 110, 85, 'device-key')
+        expected = Preferences((2, 5), (), 60, 110, 85, 25)
         expected.save(store)
         self.assertEqual(Preferences.load(store), expected)
 
@@ -33,6 +33,13 @@ class SettingsTests(unittest.TestCase):
         for value, expected in ((10, 25), (120, 100), ("bad", 75), (50, 50)):
             store.setValue("overlay/opacity", value)
             self.assertEqual(Preferences.load(store).opacity, expected)
+
+    def test_volume_default_and_bounds(self):
+        store = FakeSettings()
+        self.assertEqual(Preferences.load(store).volume, 35)
+        for value, expected in ((-10, 0), (120, 100), ("bad", 35), (0, 0), (10, 10)):
+            store.setValue("sound/volume", value)
+            self.assertEqual(Preferences.load(store).volume, expected)
 
     def test_preset_parsing(self):
         self.assertEqual(parse_presets("7,1,7,9"), (1, 7))
