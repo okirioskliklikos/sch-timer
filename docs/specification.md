@@ -24,17 +24,17 @@ Both Add submenus provide initial duration presets in minutes: 1, 2, 3, 4, 5, 7,
 - Display name: **School Timer**.
 - Proposed Windows executable: `SchTimer.exe`; installer: `SchTimer-Setup.exe`.
 - Approved application icon: a rounded square with a dark forest-green background, a white 270° circular ring, and a light-green filled upper-right quarter sector. Use precise geometric outlines, a uniform ring thickness, and narrow gaps between the ring and sector.
-- Approved system tray icon: the same ring and quarter-sector silhouette on a transparent background, using green rather than monochrome black/white. Use a darker green palette on a light taskbar and a lighter green palette on a dark taskbar, selected automatically. Tune the gaps and stroke thickness for readability at 16×16 pixels. Final production SVG/PNG/ICO assets and exact palette values will follow in the implementation PR.
+- Approved system tray icon: the same ring and quarter-sector silhouette on a transparent background, using green rather than monochrome black/white. Use a darker green palette on a light taskbar and a lighter green palette on a dark taskbar, selected automatically. Tune the gaps and stroke thickness for readability at 16×16 pixels. Production application SVG/PNG/ICO and two SVG/PNG tray variants are included in the initial implementation. The green shades are the initial implementation palette and may be refined after real tray testing.
 - Windows desktop support and an installer are required. Linux support should be investigated and documented, especially under Wayland.
 
-## Proposed technical approach (not yet implemented)
-Python 3.11+, PySide6/Qt for UI, separate countdown domain logic with a monotonic clock, platform-specific integration where necessary, pytest, PyInstaller and Inno Setup. Final dependencies, packaging and platform behavior will be validated in later PRs.
+## Technical approach
+Python 3.11+, PySide6/Qt for UI, separate countdown domain logic with a monotonic clock, platform-specific integration where necessary, pytest, PyInstaller and Inno Setup. The initial implementation uses Python 3.11+, PySide6/Qt, monotonic countdowns, persistent QSettings, and pytest-compatible unittest tests. PyInstaller/Inno Setup packaging and native platform behavior will be validated in later PRs.
 
 ## Open decisions
 - Exact overlay font, default pixel sizes with DPI scaling, individual color palette and animation timing.
 - Multi-monitor placement, fullscreen behavior, startup options and settings persistence.
 - Group expiration effects, sound assets and behavior when the system sleeps.
-- Production icon asset exports (approved visual direction), precise colors and installer details.
+- Installer details and real 16×16 tray visibility validation.
 
 ## Acceptance testing in later PRs
 Test timer creation, concurrent countdowns, replacement of group timers, removal via menus, custom values, settings, expiration, sound, overlay focus/click-through, layout and DPI, and Windows installation/update/uninstallation. Run actual Windows integration tests before declaring Windows support complete.

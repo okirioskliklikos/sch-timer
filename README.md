@@ -7,16 +7,21 @@ School Timer is a desktop utility for individual and group countdowns that remai
 - [Development workflow](AGENTS.md)
 
 ## Status
-Initial project skeleton. The timer UI, system tray and Windows installer are not yet implemented.
+First functional source version: individual and group countdowns, transparent overlays, system tray controls, persistent settings, adaptive green tray icon and original expiration tone. The Windows installer and native Windows behavior still require a dedicated implementation/verification PR.
 
 ## Development
-Python 3.11 or newer is the proposed baseline. Create a virtual environment and install the development dependencies:
+Python 3.11 or newer is required. Create a virtual environment and install the development dependencies:
 
 ```sh
 python -m venv .venv
 # Activate the virtual environment before running the following commands.
 python -m pip install -e ".[dev]"
 python -m pytest
+python -m sch_timer
 ```
 
-Windows is the required target. Linux support will be evaluated separately, including compositor constraints.
+Use the tray icon to manage the timers. The graphical application requires PySide6 and a desktop system tray.
+
+For icon/sound regeneration, install the optional `assets` extra and run `python tools/generate_assets.py`.
+
+Windows is the required target. Linux support is best effort; in particular, Wayland may not honor global placement, always-on-top, or click-through requests from Qt. See [manual checks](docs/manual-testing.md).
