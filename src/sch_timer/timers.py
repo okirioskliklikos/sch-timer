@@ -5,7 +5,7 @@ from random import choice
 from time import monotonic
 from typing import Callable
 
-PRESETS = (1, 2, 3, 4, 5, 7, 10, 15)
+PRESETS = (1, 2, 3, 4, 5, 7, 8, 10, 15, 20, 30)
 PALETTE = ("#75ECD4", "#FFB280", "#B4C9FF", "#E9ABFF", "#F6E477", "#9EE881")
 GROUP_COLOR = "#FFDC65"
 MAX_MINUTES = 999

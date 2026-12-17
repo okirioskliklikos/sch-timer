@@ -64,15 +64,17 @@ class OverlayTest(unittest.TestCase):
         dialog = SettingsDialog(Preferences(presets=(2, 5)))
         self.addCleanup(dialog.close)
         checks = dialog.findChildren(QCheckBox)
-        self.assertEqual(len(checks), len(PRESETS))
+        self.assertEqual(tuple(int(c.text()) for c in checks), PRESETS)
         self.assertEqual([int(c.text()) for c in checks if c.isChecked()], [2, 5])
-        next(c for c in checks if c.text() == "7").setChecked(True)
+        for c in checks:
+            if c.text() in ("7", "8", "20", "30"):
+                c.setChecked(True)
         individual, group = dialog._sizes
         for slider in (individual, group):
             self.assertEqual((slider.minimum(), slider.maximum()), (2, 35))
         individual.setValue(2)
         group.setValue(35)
-        self.assertEqual(dialog.preferences().presets, (2, 5, 7))
+        self.assertEqual(dialog.preferences().presets, (2, 5, 7, 8, 20, 30))
         self.assertEqual(dialog.preferences().individual_size, 2)
         self.assertEqual(dialog.preferences().group_size, 35)
         labels = [label.text() for label in dialog.findChildren(QLabel)]
@@ -85,7 +87,7 @@ class OverlayTest(unittest.TestCase):
         from sch_timer.settings import Preferences
         from sch_timer.timers import TimerManager
         controller = Controller.__new__(Controller)
-        controller.preferences = Preferences(presets=(2, 7))
+        controller.preferences = Preferences(presets=(2, 7, 8, 20, 30))
         controller.manager = TimerManager()
         controller.actions = {}
         controller.individual_menu = QMenu()
@@ -93,7 +95,7 @@ class OverlayTest(unittest.TestCase):
         for group, menu in ((False, controller.individual_menu), (True, controller.group_menu)):
             controller._build_menu(group)
             self.assertEqual([a.text() for a in menu.actions() if not a.isSeparator()],
-                             ["2 λεπτά", "7 λεπτά", "Προσαρμογή…"])
+                             ["2 λεπτά", "7 λεπτά", "8 λεπτά", "20 λεπτά", "30 λεπτά", "Προσαρμογή…"])
 
     def test_centered_shadow_and_padding_at_large_size(self):
         from math import floor, ceil

@@ -1,6 +1,6 @@
 """Settings and custom duration dialogs."""
 from PySide6.QtWidgets import (
-    QCheckBox, QDialog, QDialogButtonBox, QFormLayout, QGroupBox,
+    QCheckBox, QDialog, QDialogButtonBox, QFormLayout, QGridLayout, QGroupBox,
     QHBoxLayout, QLabel, QPushButton, QSlider, QVBoxLayout, QWidget,
 )
 from PySide6.QtCore import Qt, QTimer
@@ -20,13 +20,13 @@ class SettingsDialog(QDialog):
         quick = QGroupBox("Γρήγορη Πρόσβαση")
         quick_form = QFormLayout(quick)
         choices = QWidget()
-        row = QHBoxLayout(choices)
-        row.setContentsMargins(0, 0, 0, 0)
+        grid = QGridLayout(choices)
+        grid.setContentsMargins(0, 0, 0, 0)
         self._checks = {}
-        for value in PRESETS:
+        for index, value in enumerate(PRESETS):
             check = QCheckBox(str(value))
             check.setChecked(value in preferences.presets)
-            row.addWidget(check)
+            grid.addWidget(check, index // 6, index % 6)
             self._checks[value] = check
         quick_form.addRow("Λεπτά:", choices)
         layout.addWidget(quick)

@@ -86,3 +86,14 @@ class SettingsTests(unittest.TestCase):
         store = FakeSettings()
         store.values.update({"individual/presets": "", "group/presets": ""})
         self.assertEqual(Preferences.load(store).presets, ())
+
+    def test_expanded_presets_roundtrip_and_existing_selection(self):
+        expected = (1, 2, 3, 4, 5, 7, 8, 10, 15, 20, 30)
+        self.assertEqual(PRESETS, expected)
+        store = FakeSettings()
+        self.assertEqual(Preferences.load(store).presets, expected)
+        store.setValue("timers/presets", "1,5,15")
+        self.assertEqual(Preferences.load(store).presets, (1, 5, 15))
+        self.assertEqual(parse_presets("30,8,20,8,60"), (8, 20, 30))
+        Preferences(presets=(8, 20, 30)).save(store)
+        self.assertEqual(Preferences.load(store).presets, (8, 20, 30))
