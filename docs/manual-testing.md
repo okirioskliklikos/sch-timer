@@ -14,7 +14,7 @@ On Linux activate the environment and use `python` for the same commands.
 ## Windows 10/11 manual checks — repeat after the sound/opacity update
 
 1. Confirm the green School Timer icon appears in the notification area. If hidden, drag it from the popup to the visible tray or enable it in Windows Taskbar settings → Other system tray icons. Right-click it; verify both Add menus, Settings and Exit.
-2. Select 1, 2 and 3 minutes individually. Confirm immediate start, unique colors, bottom-right placement, newer timer above older timers, and large, bold outlined digits with a centered soft shadow extending 6 logical pixels around them, with no offset.
+2. Select 1, 2 and 3 minutes individually. Confirm immediate start, unique colors, bottom-right placement, newer timer above older timers, and large, bold outlined digits with a centered soft shadow extending 3 logical pixels around them, with no offset. Watch several second changes and confirm the unchanged digits and colon never shift horizontally or vertically. Start a custom 100-minute timer and verify its frame does not move at 99:59.
 3. Switch between a dark and a light application behind the overlays. Confirm text legibility, no rectangular background, and mouse/keyboard input reaches the underlying window; the timers must not appear in Alt+Tab.
 4. Start a 5-minute group timer. Verify top-center placement and simultaneous individual countdowns. Start a second group timer; verify replacement without a completion sound.
 5. Open each Add submenu and verify active timers appear between presets and Custom. Remove one individual and the group timer; verify manual removal is silent.

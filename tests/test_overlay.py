@@ -97,40 +97,93 @@ class OverlayTest(unittest.TestCase):
 
     def test_centered_shadow_and_padding_at_large_size(self):
         from math import floor, ceil
-        from PySide6.QtCore import QPointF
-        from PySide6.QtGui import QPainterPath
         from sch_timer.overlay import TimerOverlay, SHADOW_RADIUS
-        self.assertTrue(5 <= SHADOW_RADIUS <= 8)
+        self.assertEqual(SHADOW_RADIUS, 3)
         for size in (22, 378, 756):
             widget = TimerOverlay("#75ECD4", size, 100)
             self.addCleanup(widget.close)
             widget.set_text("88:88")
             image = widget.grab().toImage()
-            path = QPainterPath()
-            path.addText(QPointF(0, 0), widget._font(), "88:88")
-            bounds = path.boundingRect()
+            bounds = widget._text_path().boundingRect()
             half_outline = widget._outline_width() / 2
-            # Verify visible shadow well outside the outline on all four sides.
-            radius = SHADOW_RADIUS - 2
-            top = floor((widget.height() - bounds.height()) / 2 - half_outline - radius)
-            bottom = ceil((widget.height() + bounds.height()) / 2 + half_outline + radius) - 1
-            left = floor((widget.width() - bounds.width()) / 2 - half_outline - radius)
-            right = ceil((widget.width() + bounds.width()) / 2 + half_outline + radius) - 1
+            # Verify visible shadow outside the outline on all four sides.
+            radius = SHADOW_RADIUS - 1
+            top = floor(bounds.top() - half_outline - radius)
+            bottom = ceil(bounds.bottom() + half_outline + radius) - 1
+            left = floor(bounds.left() - half_outline - radius)
+            right = ceil(bounds.right() + half_outline + radius) - 1
             for row in (top, bottom):
                 self.assertTrue(any(image.pixelColor(x, row).alpha() > 0
                                     for x in range(image.width())))
             for col in (left, right):
                 self.assertTrue(any(image.pixelColor(col, y).alpha() > 0
                                     for y in range(image.height())))
-            # The outermost occupied rows/columns must be centered.
             rows = [y for y in range(widget.height()) if any(
                 image.pixelColor(x, y).alpha() > 0 for x in range(image.width()))]
             cols = [x for x in range(widget.width()) if any(
                 image.pixelColor(x, y).alpha() > 0 for y in range(image.height()))]
-            self.assertLessEqual(abs(rows[0] - (widget.height() - 1 - rows[-1])), 1)
-            self.assertLessEqual(abs(cols[0] - (widget.width() - 1 - cols[-1])), 1)
+            for extent, expected in ((rows[0], bounds.top() - half_outline - SHADOW_RADIUS),
+                                     (rows[-1] + 1, bounds.bottom() + half_outline + SHADOW_RADIUS),
+                                     (cols[0], bounds.left() - half_outline - SHADOW_RADIUS),
+                                     (cols[-1] + 1, bounds.right() + half_outline + SHADOW_RADIUS)):
+                self.assertAlmostEqual(extent, expected, delta=1.5)
             self.assertGreater(min(rows[0], widget.height() - 1 - rows[-1],
                                    cols[0], widget.width() - 1 - cols[-1]), 0)
+
+    def test_unchanged_digits_stay_pixel_identical_during_countdown(self):
+        from PySide6.QtCore import QRect
+        from sch_timer.overlay import TimerOverlay
+        for size in (43, 96, 378):
+            widget = TimerOverlay("#75ECD4", size, 100)
+            self.addCleanup(widget.close)
+            widget.set_text("12:31")
+            widget.move(53, 87)
+            geometry = widget.geometry()
+            origin = widget._text_origin
+            # Compare the entire unchanged left-hand part including the
+            # colon (far enough from the final changing digit).
+            crop = QRect(0, 0, int(origin.x() + 2 * widget._digit_advance
+                                   + widget._colon_advance / 2), widget.height())
+            expected = widget.grab().toImage().copy(crop)
+            for seconds in range(39, 29, -1):
+                widget.set_text(f"12:{seconds}")
+                self.assertEqual(widget.geometry(), geometry)
+                self.assertEqual(widget._text_origin, origin)
+                self.assertEqual(widget.grab().toImage().copy(crop), expected)
+
+    def test_proportional_font_fallback_keeps_digit_cells_fixed(self):
+        from PySide6.QtCore import QRect
+        from PySide6.QtGui import QFont
+        from sch_timer.overlay import TimerOverlay
+
+        class ProportionalOverlay(TimerOverlay):
+            def _font(self):
+                font = QFont("DejaVu Sans")
+                font.setPixelSize(self._font_size)
+                return font
+
+        widget = ProportionalOverlay("#75ECD4", 96, 100)
+        self.addCleanup(widget.close)
+        widget.set_text("12:31")
+        origin = widget._text_origin
+        crop = QRect(0, 0, int(origin.x() + 2 * widget._digit_advance
+                               + widget._colon_advance / 2), widget.height())
+        expected = widget.grab().toImage().copy(crop)
+        for seconds in range(39, 29, -1):
+            widget.set_text(f"12:{seconds}")
+            self.assertEqual(widget.grab().toImage().copy(crop), expected)
+
+    def test_long_countdown_keeps_frame_when_minutes_lose_a_digit(self):
+        from sch_timer.overlay import TimerOverlay
+        widget = TimerOverlay("#75ECD4", 96, 100)
+        self.addCleanup(widget.close)
+        widget.set_text("100:00")
+        geometry = widget.geometry()
+        origin = widget._text_origin
+        widget.set_text("99:59")
+        self.assertEqual(widget.geometry(), geometry)
+        self.assertEqual(widget._text_origin, origin)
+        self.assertEqual(widget._slots, 6)
 
     def test_large_size_fits_narrow_screen(self):
         from sch_timer.overlay import TimerOverlay
