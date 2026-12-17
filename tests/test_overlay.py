@@ -56,6 +56,27 @@ class OverlayTest(unittest.TestCase):
         dialog.opacity.setValue(60)
         self.assertEqual(dialog.preferences().opacity, 60)
 
+    def test_sound_test_button_and_status_are_centered(self):
+        from PySide6.QtCore import Qt
+        from PySide6.QtWidgets import QLabel, QPushButton
+        from sch_timer.dialogs import SettingsDialog
+        from sch_timer.settings import Preferences
+        message = "Αναπαραγωγή WAV ολοκληρώθηκε — 40%."
+        dialog = SettingsDialog(Preferences(), test_sound=lambda volume: True,
+                                sound_status=lambda: message)
+        self.addCleanup(dialog.close)
+        dialog.show()
+        self.app.processEvents()
+        button = next(b for b in dialog.findChildren(QPushButton)
+                      if b.text() == "Δοκιμή ήχου")
+        button.click()
+        self.app.processEvents()
+        status = next(label for label in dialog.findChildren(QLabel)
+                      if label.text() == message)
+        self.assertTrue(status.alignment() & Qt.AlignmentFlag.AlignHCenter)
+        self.assertLessEqual(abs(button.geometry().center().x() - status.geometry().center().x()), 1)
+        self.assertLess(button.geometry().bottom(), status.geometry().top())
+
     def test_shared_presets_and_independent_percentage_sliders(self):
         from PySide6.QtWidgets import QCheckBox, QLabel
         from sch_timer.dialogs import SettingsDialog

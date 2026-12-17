@@ -132,6 +132,7 @@ class SettingsDialog(QDialog):
         button.setObjectName("secondaryAction")
         button.setEnabled(test_sound is not None)
         status = muted("", "hint")
+        status.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter)
         status.setWordWrap(True)
 
         def play_test():
@@ -152,7 +153,7 @@ class SettingsDialog(QDialog):
             status_timer.timeout.connect(refresh_status)
             status_timer.start()
         button.clicked.connect(play_test)
-        audio_layout.addWidget(button, 0, Qt.AlignmentFlag.AlignLeft)
+        audio_layout.addWidget(button, 0, Qt.AlignmentFlag.AlignHCenter)
         audio_layout.addWidget(status)
 
         footer = QHBoxLayout()
