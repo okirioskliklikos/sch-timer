@@ -102,7 +102,16 @@ def executable_version(path: Path, version: str) -> None:
 """, encoding="utf-8")
 
 
+def require_greek_translation(installer_dir: Path) -> Path:
+    """The repository's Greek language must be present before building."""
+    path = installer_dir / "Greek.isl"
+    if not path.is_file():
+        raise FileNotFoundError("Λείπει το installer/Greek.isl — ανακτήστε το από το repository.")
+    return path
+
+
 def build(version: str, iscc: Path, output: Path, workspace: Path) -> Path:
+    require_greek_translation(ROOT / "installer")
     stage = workspace / "payload"
     stage.mkdir()
     wizard_images(stage)

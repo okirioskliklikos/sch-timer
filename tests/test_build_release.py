@@ -51,3 +51,29 @@ class ReleaseTest(unittest.TestCase):
         script = (root / "installer/sch-timer.iss").read_text(encoding="utf-8-sig")
         name = launcher.split('MUTEX_NAME = r"')[1].split('"')[0]
         self.assertIn(f"AppMutex={name},Global\\{name}", script)
+
+    def test_greek_translation_checked_before_build(self):
+        with tempfile.TemporaryDirectory() as directory:
+            from unittest.mock import patch
+            root = Path(directory)
+            (root / "installer").mkdir()
+            with patch.object(release, "ROOT", root), patch.object(release.subprocess, "run") as run:
+                with self.assertRaisesRegex(FileNotFoundError, "Greek.isl"):
+                    release.build("0.1.0", root / "ISCC.exe", root / "dist", root)
+                run.assert_not_called()
+            self.assertFalse((root / "payload").exists())
+
+    def test_greek_translation_and_navigation(self):
+        root = release.ROOT / "installer"
+        language = release.require_greek_translation(root)
+        messages = language.read_text(encoding="utf-8-sig")
+        self.assertIn("LanguageName=Ελληνικά", messages)
+        self.assertIn("LanguageID=$0408", messages)
+        self.assertIn("ButtonBack=< &Προηγούμενο", messages)
+        self.assertIn("ButtonNext=&Επόμενο >", messages)
+        script = (root / "sch-timer.iss").read_text(encoding="utf-8-sig")
+        style = (root / "wizard-style.isi").read_text(encoding="utf-8-sig")
+        self.assertIn('MessagesFile: "Greek.isl"', script)
+        self.assertIn('FileExists(SourcePath + "Greek.isl")', script)
+        self.assertIn("WizardForm.BackButton.Caption := '← Προηγούμενο'", style)
+        self.assertIn("WizardForm.NextButton.Caption := 'Επόμενο →'", script)
