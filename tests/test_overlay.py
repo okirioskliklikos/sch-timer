@@ -95,11 +95,12 @@ class OverlayTest(unittest.TestCase):
             self.assertEqual([a.text() for a in menu.actions() if not a.isSeparator()],
                              ["2 λεπτά", "7 λεπτά", "Προσαρμογή…"])
 
-    def test_shadow_and_padding_at_large_size(self):
+    def test_centered_shadow_and_padding_at_large_size(self):
+        from math import floor, ceil
         from PySide6.QtCore import QPointF
         from PySide6.QtGui import QPainterPath
-        from sch_timer.overlay import TimerOverlay, SHADOW_OFFSET
-        self.assertTrue(5 <= SHADOW_OFFSET <= 8)
+        from sch_timer.overlay import TimerOverlay, SHADOW_RADIUS
+        self.assertTrue(5 <= SHADOW_RADIUS <= 8)
         for size in (22, 378, 756):
             widget = TimerOverlay("#75ECD4", size, 100)
             self.addCleanup(widget.close)
@@ -107,13 +108,29 @@ class OverlayTest(unittest.TestCase):
             image = widget.grab().toImage()
             path = QPainterPath()
             path.addText(QPointF(0, 0), widget._font(), "88:88")
-            digit_bottom = (widget.height() - SHADOW_OFFSET + path.boundingRect().height()) / 2
-            # At least one row below the outline belongs to the shadow.
-            row = int(digit_bottom + max(1.5, widget._outline_width() / 2) + 1)
-            self.assertTrue(any(image.pixelColor(x, row).alpha() > 0
-                                for x in range(image.width())))
-            self.assertTrue(all(image.pixelColor(x, image.height() - 1).alpha() == 0
-                                for x in range(image.width())))
+            bounds = path.boundingRect()
+            half_outline = widget._outline_width() / 2
+            # Verify visible shadow well outside the outline on all four sides.
+            radius = SHADOW_RADIUS - 2
+            top = floor((widget.height() - bounds.height()) / 2 - half_outline - radius)
+            bottom = ceil((widget.height() + bounds.height()) / 2 + half_outline + radius) - 1
+            left = floor((widget.width() - bounds.width()) / 2 - half_outline - radius)
+            right = ceil((widget.width() + bounds.width()) / 2 + half_outline + radius) - 1
+            for row in (top, bottom):
+                self.assertTrue(any(image.pixelColor(x, row).alpha() > 0
+                                    for x in range(image.width())))
+            for col in (left, right):
+                self.assertTrue(any(image.pixelColor(col, y).alpha() > 0
+                                    for y in range(image.height())))
+            # The outermost occupied rows/columns must be centered.
+            rows = [y for y in range(widget.height()) if any(
+                image.pixelColor(x, y).alpha() > 0 for x in range(image.width()))]
+            cols = [x for x in range(widget.width()) if any(
+                image.pixelColor(x, y).alpha() > 0 for y in range(image.height()))]
+            self.assertLessEqual(abs(rows[0] - (widget.height() - 1 - rows[-1])), 1)
+            self.assertLessEqual(abs(cols[0] - (widget.width() - 1 - cols[-1])), 1)
+            self.assertGreater(min(rows[0], widget.height() - 1 - rows[-1],
+                                   cols[0], widget.width() - 1 - cols[-1]), 0)
 
     def test_large_size_fits_narrow_screen(self):
         from sch_timer.overlay import TimerOverlay

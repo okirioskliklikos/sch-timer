@@ -5,8 +5,7 @@ from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QWidget
 
 
-SHADOW_OFFSET = 6
-SHADOW_WIDTH = 9
+SHADOW_RADIUS = 6
 
 
 class TimerOverlay(QWidget):
@@ -43,7 +42,7 @@ class TimerOverlay(QWidget):
         return max(1.5, min(4.0, self._font_size / 30))
 
     def _padding(self):
-        return max(12, ceil(self._outline_width() / 2) + 2)
+        return max(12, ceil(self._outline_width() / 2 + SHADOW_RADIUS) + 2)
 
     def _set_dimensions(self):
         self._font_size = self._size
@@ -59,7 +58,7 @@ class TimerOverlay(QWidget):
                 break
             self._font_size = max(1, min(self._font_size - 1,
                 int(self._font_size * max(1, self._max_width - 2 * padding) / rect.width())))
-        self.setFixedSize(width, ceil(rect.height() + 2 * padding + SHADOW_OFFSET))
+        self.setFixedSize(width, ceil(rect.height() + 2 * padding))
 
     def set_size(self, size: int, *, max_width=None):
         if size != self._size or max_width != self._max_width:
@@ -83,15 +82,15 @@ class TimerOverlay(QWidget):
         path.addText(QPointF(0, 0), self._font(), self._value)
         b = path.boundingRect()
         path.translate((self.width() - b.width()) / 2 - b.left(),
-                       (self.height() - SHADOW_OFFSET - b.height()) / 2 - b.top())
-        shadow = QPainterPath(path)
-        shadow.translate(0, SHADOW_OFFSET)
-        painter.setBrush(QColor(0, 0, 0, 68))
-        for width, alpha in ((SHADOW_WIDTH, 25), (6, 42), (3, 80)):
-            pen = QPen(QColor(0, 0, 0, alpha), width)
+                       (self.height() - b.height()) / 2 - b.top())
+        # Concentric translucent strokes fade from the outline outward,
+        # without translating the shadow in either direction.
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        for radius, alpha in ((SHADOW_RADIUS, 25), (4, 42), (2, 80)):
+            pen = QPen(QColor(0, 0, 0, alpha), self._outline_width() + 2 * radius)
             pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
             painter.setPen(pen)
-            painter.drawPath(shadow)
+            painter.drawPath(path)
         pen = QPen(QColor("#101010"), self._outline_width())
         pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
         painter.setPen(pen)
