@@ -81,6 +81,30 @@ class OverlayTest(unittest.TestCase):
         self.assertIn("2%", labels)
         self.assertIn("35%", labels)
 
+    def test_settings_style_and_first_row_alignment(self):
+        from PySide6.QtWidgets import QFrame, QLabel, QPushButton
+        from sch_timer.dialogs import SettingsDialog
+        from sch_timer.settings import Preferences
+        from sch_timer.settings_style import CHECK_ICON, WINDOW_BG, PRIMARY
+        dialog = SettingsDialog(Preferences())
+        self.addCleanup(dialog.close)
+        dialog.show()
+        self.app.processEvents()
+        minutes = dialog.findChild(QLabel, "minutesLabel")
+        for value in (1, 2, 3, 4, 5, 7):
+            self.assertLessEqual(abs(minutes.geometry().center().y()
+                                     - dialog._checks[value].geometry().center().y()), 1)
+        self.assertLess(minutes.geometry().center().y(), dialog._checks[8].geometry().center().y())
+        self.assertEqual(len(dialog.findChildren(QFrame, "settingsCard")), 4)
+        self.assertIn(WINDOW_BG, dialog.styleSheet())
+        self.assertIn(PRIMARY, dialog.styleSheet())
+        self.assertTrue(CHECK_ICON.is_file())
+        save = dialog.findChild(QPushButton, "primaryAction")
+        cancel = next(b for b in dialog.findChildren(QPushButton) if b.text() == "Άκυρο")
+        self.assertLess(save.geometry().center().x(), cancel.geometry().center().x())
+        cancel.click()
+        self.assertEqual(dialog.result(), dialog.DialogCode.Rejected)
+
     def test_both_menus_use_shared_presets(self):
         from PySide6.QtWidgets import QMenu
         from sch_timer.app import Controller

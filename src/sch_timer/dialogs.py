@@ -1,11 +1,12 @@
 """Settings and custom duration dialogs."""
 from PySide6.QtWidgets import (
-    QCheckBox, QDialog, QDialogButtonBox, QFormLayout, QGridLayout, QGroupBox,
+    QCheckBox, QDialog, QFormLayout, QFrame, QGridLayout,
     QHBoxLayout, QLabel, QPushButton, QSlider, QVBoxLayout, QWidget,
 )
 from PySide6.QtCore import Qt, QTimer
 from .settings import Preferences, MIN_SIZE, MAX_SIZE
 from .timers import PRESETS
+from .settings_style import base_font_pt, px, stylesheet
 
 
 class SettingsDialog(QDialog):
@@ -16,23 +17,62 @@ class SettingsDialog(QDialog):
         self.setWindowFlags(Qt.WindowType.Window | Qt.WindowType.WindowTitleHint
                             | Qt.WindowType.WindowSystemMenuHint
                             | Qt.WindowType.WindowCloseButtonHint)
+        self.setObjectName("settingsDialog")
+        base_pt = base_font_pt(self.font().pointSizeF())
+        scale = lambda value: px(value, base_pt)
+        self.setStyleSheet(stylesheet(base_pt))
+        self.setMinimumWidth(scale(490))
         layout = QVBoxLayout(self)
-        quick = QGroupBox("Γρήγορη Πρόσβαση")
-        quick_form = QFormLayout(quick)
-        choices = QWidget()
-        grid = QGridLayout(choices)
-        grid.setContentsMargins(0, 0, 0, 0)
+        layout.setContentsMargins(*(scale(14),) * 4)
+        layout.setSpacing(scale(14))
+
+        def card(title):
+            frame = QFrame()
+            frame.setObjectName("settingsCard")
+            inner = QVBoxLayout(frame)
+            inner.setContentsMargins(*(scale(13),) * 4)
+            inner.setSpacing(scale(8))
+            heading = QLabel(title)
+            heading.setObjectName("cardTitle")
+            inner.addWidget(heading)
+            layout.addWidget(frame)
+            return inner
+
+        def form_in(inner):
+            form = QFormLayout()
+            form.setHorizontalSpacing(scale(12))
+            form.setVerticalSpacing(scale(8))
+            inner.addLayout(form)
+            return form
+
+        def muted(text, name="muted"):
+            label = QLabel(text)
+            label.setObjectName(name)
+            return label
+
+        def field_label(text):
+            label = muted(text)
+            label.setMinimumWidth(scale(88))
+            return label
+
+        quick = card("Γρήγορη Πρόσβαση")
+        grid = QGridLayout()
+        grid.setHorizontalSpacing(scale(7))
+        grid.setVerticalSpacing(scale(5))
+        quick.addLayout(grid)
+        # Keep the label in the first grid row, centered on the checkboxes.
+        minutes = muted("Λεπτά:")
+        minutes.setObjectName("minutesLabel")
+        grid.addWidget(minutes, 0, 0, Qt.AlignmentFlag.AlignVCenter)
         self._checks = {}
         for index, value in enumerate(PRESETS):
             check = QCheckBox(str(value))
             check.setChecked(value in preferences.presets)
-            grid.addWidget(check, index // 6, index % 6)
+            grid.addWidget(check, index // 6, 1 + index % 6, Qt.AlignmentFlag.AlignVCenter)
             self._checks[value] = check
-        quick_form.addRow("Λεπτά:", choices)
-        layout.addWidget(quick)
 
-        sizes = QGroupBox("Μέγεθος χρονομέτρων")
-        form = QFormLayout(sizes)
+        sizes = card("Μέγεθος χρονομέτρων")
+        form = form_in(sizes)
         self._sizes = []
         for title, size in (
             ("Ατομικά:", preferences.individual_size),
@@ -45,15 +85,18 @@ class SettingsDialog(QDialog):
             slider.setRange(MIN_SIZE, MAX_SIZE)
             slider.setValue(size)
             label = QLabel(f"{slider.value()}%")
+            label.setMinimumWidth(scale(38))
+            label.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
             slider.valueChanged.connect(lambda value, label=label: label.setText(f"{value}%"))
             size_row.addWidget(slider)
             size_row.addWidget(label)
-            form.addRow(title, controls)
+            form.addRow(field_label(title), controls)
             self._sizes.append(slider)
-        form.addRow(QLabel("Ποσοστό της μικρής πλευράς της οθόνης"))
-        layout.addWidget(sizes)
-        appearance = QGroupBox("Εμφάνιση")
-        appearance_form = QFormLayout(appearance)
+        hint = muted("Ποσοστό της μικρής πλευράς της οθόνης", "hint")
+        hint.setWordWrap(True)
+        sizes.addWidget(hint)
+        appearance = card("Εμφάνιση")
+        appearance_form = form_in(appearance)
         opacity_controls = QWidget()
         opacity_row = QHBoxLayout(opacity_controls)
         opacity_row.setContentsMargins(0, 0, 0, 0)
@@ -61,16 +104,16 @@ class SettingsDialog(QDialog):
         self.opacity.setRange(25, 100)
         self.opacity.setValue(preferences.opacity)
         opacity_label = QLabel(f"{self.opacity.value()}%")
+        opacity_label.setMinimumWidth(scale(38))
+        opacity_label.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         self.opacity.valueChanged.connect(
             lambda value: opacity_label.setText(f"{value}%"))
         opacity_row.addWidget(self.opacity)
         opacity_row.addWidget(opacity_label)
-        appearance_form.addRow("Αδιαφάνεια:", opacity_controls)
-        layout.addWidget(appearance)
+        appearance_form.addRow(field_label("Αδιαφάνεια:"), opacity_controls)
 
-        audio = QGroupBox("Ήχος")
-        audio_layout = QVBoxLayout(audio)
-        volume_form = QFormLayout()
+        audio_layout = card("Ήχος")
+        volume_form = form_in(audio_layout)
         volume_controls = QWidget()
         volume_row = QHBoxLayout(volume_controls)
         volume_row.setContentsMargins(0, 0, 0, 0)
@@ -78,15 +121,17 @@ class SettingsDialog(QDialog):
         self.volume.setRange(0, 100)
         self.volume.setValue(preferences.volume)
         volume_label = QLabel(f"{self.volume.value()}%")
+        volume_label.setMinimumWidth(scale(38))
+        volume_label.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         self.volume.valueChanged.connect(
             lambda value: volume_label.setText(f"{value}%"))
         volume_row.addWidget(self.volume)
         volume_row.addWidget(volume_label)
-        volume_form.addRow("Ένταση:", volume_controls)
-        audio_layout.addLayout(volume_form)
+        volume_form.addRow(field_label("Ένταση:"), volume_controls)
         button = QPushButton("Δοκιμή ήχου")
+        button.setObjectName("secondaryAction")
         button.setEnabled(test_sound is not None)
-        status = QLabel()
+        status = muted("", "hint")
         status.setWordWrap(True)
 
         def play_test():
@@ -107,15 +152,22 @@ class SettingsDialog(QDialog):
             status_timer.timeout.connect(refresh_status)
             status_timer.start()
         button.clicked.connect(play_test)
-        audio_layout.addWidget(button)
+        audio_layout.addWidget(button, 0, Qt.AlignmentFlag.AlignLeft)
         audio_layout.addWidget(status)
-        layout.addWidget(audio)
-        buttons = QDialogButtonBox()
-        buttons.addButton("Αποθήκευση", QDialogButtonBox.ButtonRole.AcceptRole)
-        buttons.addButton("Άκυρο", QDialogButtonBox.ButtonRole.RejectRole)
-        buttons.accepted.connect(self.accept)
-        buttons.rejected.connect(self.reject)
-        layout.addWidget(buttons)
+
+        footer = QHBoxLayout()
+        footer.setSpacing(scale(8))
+        footer.addStretch()
+        save = QPushButton("Αποθήκευση")
+        save.setObjectName("primaryAction")
+        save.setDefault(True)
+        save.clicked.connect(self.accept)
+        cancel = QPushButton("Άκυρο")
+        cancel.setObjectName("secondaryAction")
+        cancel.clicked.connect(self.reject)
+        footer.addWidget(save)
+        footer.addWidget(cancel)
+        layout.addLayout(footer)
 
     def preferences(self):
         i_size, g_size = self._sizes
