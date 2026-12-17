@@ -7,7 +7,7 @@ School Timer is a desktop utility for individual and group countdowns that remai
 - [Development workflow](AGENTS.md)
 
 ## Status
-First functional source version: individual and group countdowns, transparent overlays, system tray controls, persistent settings, adaptive green tray icon and original expiration tone. The Windows installer and native Windows behavior still require a dedicated implementation/verification PR.
+First functional source version: individual and group countdowns, transparent overlays, system tray controls, persistent settings, adaptive green tray icon and original expiration tone. A Windows installer build is available; native Windows installation and behavior require validation.
 
 ## Development
 Python 3.11 or newer is required. Create a virtual environment and install the development dependencies:
@@ -25,3 +25,16 @@ Use the tray icon to manage the timers. In Windows, drag the School Timer icon f
 For icon/sound regeneration, install the optional `assets` extra and run `python tools/generate_assets.py`.
 
 Windows is the required target. Linux support is best effort; in particular, Wayland may not honor global placement, always-on-top, or click-through requests from Qt. See [manual checks](docs/manual-testing.md).
+
+
+## Windows installer
+
+Install x64 Python 3.11+ and Inno Setup 6.5 or later (6/7). From the repository in Windows PowerShell:
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -e ".[installer]"
+powershell -ExecutionPolicy Bypass -File tools\build_release.ps1
+```
+
+The output is `dist/SchTimer-Setup-0.1.0.exe` on the first successful build. Subsequent builds increment the patch component automatically; specify `-Version 1.2.3` to override. See [installer guide](docs/installer.md) for options, versioning and Windows acceptance checks.
