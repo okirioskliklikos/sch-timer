@@ -92,8 +92,8 @@ end;
 procedure UpdateInstallerNavigation;
 begin
  AlignInstallerSubtitle(WizardForm.PageNameLabel,WizardForm.PageDescriptionLabel);
- { Το modern Inno αφαιρεί τα σύμβολα από τα μεταφρασμένα μηνύματα κατά την πλοήγηση. }
- WizardForm.BackButton.Caption := '< Προηγούμενο';
+ { Πραγματικά βέλη Unicode αντί για < και > που αφαιρεί το modern Inno. }
+ WizardForm.BackButton.Caption := '← Προηγούμενο';
  if Pos('Επόμενο',WizardForm.NextButton.Caption) > 0 then
-  WizardForm.NextButton.Caption := 'Επόμενο >';
+  WizardForm.NextButton.Caption := 'Επόμενο →';
 end;

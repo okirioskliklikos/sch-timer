@@ -5,6 +5,9 @@
 #ifndef SourceDir
  #error "SourceDir is required"
 #endif
+#if !FileExists(SourcePath + "Greek.isl")
+ #error "Λείπει το installer/Greek.isl"
+#endif
 #define TimerAppId "3AAAB8B7-4C8F-4FCD-B4C7-36C6A46A0E92"
 
 [Setup]
@@ -167,6 +170,8 @@ procedure CurPageChanged(CurPageID: Integer);
 begin
  UpdateInstallerNavigation;
  LayoutActionButton(100);
+ if CurPageID = ActionPage.ID then
+  WizardForm.NextButton.Caption := 'Επόμενο →';
  if CurPageID = OptionsPage.ID then begin
   if Existing then begin
    if CompareVersion(InstalledVersion,'{#AppVersion}') = 0 then
