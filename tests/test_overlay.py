@@ -55,3 +55,110 @@ class OverlayTest(unittest.TestCase):
         self.assertEqual(dialog.preferences().opacity, 75)
         dialog.opacity.setValue(60)
         self.assertEqual(dialog.preferences().opacity, 60)
+
+    def test_shared_presets_and_independent_percentage_sliders(self):
+        from PySide6.QtWidgets import QCheckBox, QLabel
+        from sch_timer.dialogs import SettingsDialog
+        from sch_timer.settings import Preferences
+        from sch_timer.timers import PRESETS
+        dialog = SettingsDialog(Preferences(presets=(2, 5)))
+        self.addCleanup(dialog.close)
+        checks = dialog.findChildren(QCheckBox)
+        self.assertEqual(len(checks), len(PRESETS))
+        self.assertEqual([int(c.text()) for c in checks if c.isChecked()], [2, 5])
+        next(c for c in checks if c.text() == "7").setChecked(True)
+        individual, group = dialog._sizes
+        for slider in (individual, group):
+            self.assertEqual((slider.minimum(), slider.maximum()), (2, 35))
+        individual.setValue(2)
+        group.setValue(35)
+        self.assertEqual(dialog.preferences().presets, (2, 5, 7))
+        self.assertEqual(dialog.preferences().individual_size, 2)
+        self.assertEqual(dialog.preferences().group_size, 35)
+        labels = [label.text() for label in dialog.findChildren(QLabel)]
+        self.assertIn("2%", labels)
+        self.assertIn("35%", labels)
+
+    def test_both_menus_use_shared_presets(self):
+        from PySide6.QtWidgets import QMenu
+        from sch_timer.app import Controller
+        from sch_timer.settings import Preferences
+        from sch_timer.timers import TimerManager
+        controller = Controller.__new__(Controller)
+        controller.preferences = Preferences(presets=(2, 7))
+        controller.manager = TimerManager()
+        controller.actions = {}
+        controller.individual_menu = QMenu()
+        controller.group_menu = QMenu()
+        for group, menu in ((False, controller.individual_menu), (True, controller.group_menu)):
+            controller._build_menu(group)
+            self.assertEqual([a.text() for a in menu.actions() if not a.isSeparator()],
+                             ["2 λεπτά", "7 λεπτά", "Προσαρμογή…"])
+
+    def test_shadow_and_padding_at_large_size(self):
+        from PySide6.QtCore import QPointF
+        from PySide6.QtGui import QPainterPath
+        from sch_timer.overlay import TimerOverlay, SHADOW_OFFSET
+        self.assertTrue(5 <= SHADOW_OFFSET <= 8)
+        for size in (22, 378, 756):
+            widget = TimerOverlay("#75ECD4", size, 100)
+            self.addCleanup(widget.close)
+            widget.set_text("88:88")
+            image = widget.grab().toImage()
+            path = QPainterPath()
+            path.addText(QPointF(0, 0), widget._font(), "88:88")
+            digit_bottom = (widget.height() - SHADOW_OFFSET + path.boundingRect().height()) / 2
+            # At least one row below the outline belongs to the shadow.
+            row = int(digit_bottom + max(1.5, widget._outline_width() / 2) + 1)
+            self.assertTrue(any(image.pixelColor(x, row).alpha() > 0
+                                for x in range(image.width())))
+            self.assertTrue(all(image.pixelColor(x, image.height() - 1).alpha() == 0
+                                for x in range(image.width())))
+
+    def test_large_size_fits_narrow_screen(self):
+        from sch_timer.overlay import TimerOverlay
+        widget = TimerOverlay("#75ECD4", 378, max_width=1056)
+        self.addCleanup(widget.close)
+        widget.set_text("999:59")
+        self.assertLessEqual(widget.width(), 1056)
+        self.assertLess(widget._font().pixelSize(), 378)
+        widget.set_size(378, max_width=1900)
+        self.assertEqual(widget._font().pixelSize(), 378)
+
+    def test_controller_recalculates_from_full_screen_geometry(self):
+        from PySide6.QtCore import QRect
+        from sch_timer.app import Controller
+        from sch_timer.settings import Preferences
+        from sch_timer.timers import TimerManager
+        from sch_timer.overlay import TimerOverlay
+
+        class Screen:
+            rect = QRect(0, 0, 1920, 1080)
+
+            def geometry(self):
+                return self.rect
+
+            def availableGeometry(self):
+                return self.rect.adjusted(0, 0, 0, -40)
+
+        class App:
+            screen = Screen()
+
+            def primaryScreen(self):
+                return self.screen
+
+        controller = Controller.__new__(Controller)
+        controller.app = App()
+        controller.preferences = Preferences(individual_size=4, group_size=9)
+        controller.manager = TimerManager()
+        controller.windows = {}
+        for group in (False, True):
+            timer = controller.manager.start(5, group=group)
+            widget = TimerOverlay(timer.color, 10)
+            controller.windows[timer.id] = widget
+            self.addCleanup(widget.close)
+        controller._layout()
+        self.assertEqual([w._font().pixelSize() for w in controller.windows.values()], [43, 97])
+        controller.app.screen.rect = QRect(0, 0, 2560, 1440)
+        controller._layout()
+        self.assertEqual([w._font().pixelSize() for w in controller.windows.values()], [58, 130])

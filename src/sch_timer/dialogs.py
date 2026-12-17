@@ -4,7 +4,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout, QLabel, QPushButton, QSlider, QVBoxLayout, QWidget,
 )
 from PySide6.QtCore import Qt, QTimer
-from .settings import Preferences
+from .settings import Preferences, MIN_SIZE, MAX_SIZE
 from .timers import PRESETS
 
 
@@ -17,38 +17,41 @@ class SettingsDialog(QDialog):
                             | Qt.WindowType.WindowSystemMenuHint
                             | Qt.WindowType.WindowCloseButtonHint)
         layout = QVBoxLayout(self)
-        self._controls = []
-        for title, chosen, size, low, high in (
-            ("Ατομικά χρονόμετρα", preferences.individual_presets,
-             preferences.individual_size, 20, 72),
-            ("Ομαδικά χρονόμετρα", preferences.group_presets,
-             preferences.group_size, 48, 180),
+        quick = QGroupBox("Γρήγορη Πρόσβαση")
+        quick_form = QFormLayout(quick)
+        choices = QWidget()
+        row = QHBoxLayout(choices)
+        row.setContentsMargins(0, 0, 0, 0)
+        self._checks = {}
+        for value in PRESETS:
+            check = QCheckBox(str(value))
+            check.setChecked(value in preferences.presets)
+            row.addWidget(check)
+            self._checks[value] = check
+        quick_form.addRow("Λεπτά:", choices)
+        layout.addWidget(quick)
+
+        sizes = QGroupBox("Μέγεθος χρονομέτρων")
+        form = QFormLayout(sizes)
+        self._sizes = []
+        for title, size in (
+            ("Ατομικά:", preferences.individual_size),
+            ("Ομαδικό:", preferences.group_size),
         ):
-            group = QGroupBox(title)
-            form = QFormLayout(group)
-            choices = QWidget()
-            row = QHBoxLayout(choices)
-            row.setContentsMargins(0, 0, 0, 0)
-            checks = {}
-            for value in PRESETS:
-                check = QCheckBox(str(value))
-                check.setChecked(value in chosen)
-                row.addWidget(check)
-                checks[value] = check
-            form.addRow("Λεπτά:", choices)
             controls = QWidget()
             size_row = QHBoxLayout(controls)
             size_row.setContentsMargins(0, 0, 0, 0)
             slider = QSlider(Qt.Orientation.Horizontal)
-            slider.setRange(low, high)
+            slider.setRange(MIN_SIZE, MAX_SIZE)
             slider.setValue(size)
-            label = QLabel(str(size))
-            slider.valueChanged.connect(lambda value, label=label: label.setText(str(value)))
+            label = QLabel(f"{slider.value()}%")
+            slider.valueChanged.connect(lambda value, label=label: label.setText(f"{value}%"))
             size_row.addWidget(slider)
             size_row.addWidget(label)
-            form.addRow("Μέγεθος:", controls)
-            layout.addWidget(group)
-            self._controls.append((checks, slider))
+            form.addRow(title, controls)
+            self._sizes.append(slider)
+        form.addRow(QLabel("Ποσοστό της μικρής πλευράς της οθόνης"))
+        layout.addWidget(sizes)
         appearance = QGroupBox("Εμφάνιση")
         appearance_form = QFormLayout(appearance)
         opacity_controls = QWidget()
@@ -115,9 +118,8 @@ class SettingsDialog(QDialog):
         layout.addWidget(buttons)
 
     def preferences(self):
-        (individual, i_size), (group, g_size) = self._controls
+        i_size, g_size = self._sizes
         return Preferences(
-            tuple(value for value, check in individual.items() if check.isChecked()),
-            tuple(value for value, check in group.items() if check.isChecked()),
+            tuple(value for value, check in self._checks.items() if check.isChecked()),
             i_size.value(), g_size.value(), self.opacity.value(), self.volume.value(),
         )

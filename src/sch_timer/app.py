@@ -9,7 +9,7 @@ from PySide6.QtWidgets import (
 from . import APP_NAME
 from .dialogs import SettingsDialog
 from .overlay import TimerOverlay
-from .settings import Preferences
+from .settings import Preferences, size_pixels
 from .sound import SoundPlayer
 from .windows_identity import set_windows_app_identity
 from .theme import light_taskbar
@@ -25,7 +25,15 @@ class Controller:
         self.app = app
         self.manager = TimerManager()
         self.store = QSettings("School Timer", "School Timer")
-        self.preferences = Preferences.load(self.store)
+        screen = app.primaryScreen()
+        rect = screen.geometry() if screen else None
+        short_side = min(rect.width(), rect.height()) if rect else 1080
+        self.preferences = Preferences.load(self.store, short_side)
+        # Persist the new schema once so migrated sizes do not change with a
+        # later resolution change, even before the settings dialog is opened.
+        if any(self.store.value(key) is None for key in
+               ("timers/presets", "individual/size_percent", "group/size_percent")):
+            self.preferences.save(self.store)
         self.windows: dict[int, TimerOverlay] = {}
         self.departing: set[TimerOverlay] = set()
         self.actions: dict[int, QAction] = {}
@@ -73,7 +81,7 @@ class Controller:
             if action.parent() is menu:
                 self.actions.pop(key)
         menu.clear()
-        presets = self.preferences.group_presets if group else self.preferences.individual_presets
+        presets = self.preferences.presets
         for minutes in presets:
             label = f"{minutes} " + ("λεπτό" if minutes == 1 else "λεπτά")
             menu.addAction(label, lambda checked=False, minutes=minutes: self._start(minutes, group))
@@ -122,8 +130,8 @@ class Controller:
         if group and self.manager.group:
             self._remove(self.manager.group.id, animate=False)
         timer = self.manager.start(minutes, group=group)
-        size = self.preferences.group_size if group else self.preferences.individual_size
-        widget = TimerOverlay(timer.color, size, self.preferences.opacity)
+        size, max_width = self._overlay_size(group)
+        widget = TimerOverlay(timer.color, size, self.preferences.opacity, max_width=max_width)
         widget.set_text(format_time(timer.remaining(self.manager.clock())))
         self.windows[timer.id] = widget
         self._layout(new_id=timer.id)
@@ -157,12 +165,24 @@ class Controller:
             widget.close()
             widget.deleteLater()
 
+    def _overlay_size(self, group):
+        percent = self.preferences.group_size if group else self.preferences.individual_size
+        screen = self.app.primaryScreen()
+        if screen is None:
+            return size_pixels(percent, 1920, 1080), None
+        rect = screen.geometry()
+        return (size_pixels(percent, rect.width(), rect.height()),
+                max(1, screen.availableGeometry().width() - 2 * MARGIN))
+
     def _layout(self, animate=False, new_id=None):
         screen = self.app.primaryScreen()
         if screen is None:
             return
         rect = screen.availableGeometry()
-        self._geometry = rect
+        self._geometry = (screen.geometry(), rect)
+        for timer in self.manager.active():
+            size, max_width = self._overlay_size(timer.group)
+            self.windows[timer.id].set_size(size, max_width=max_width)
         bottom = rect.y() + rect.height() - MARGIN
         for timer in reversed(self.manager.individuals):
             w = self.windows[timer.id]
@@ -188,14 +208,14 @@ class Controller:
         resized = False
         for timer in self.manager.active():
             w = self.windows[timer.id]
-            width = w.width()
+            dimensions = w.size()
             w.set_text(format_time(timer.remaining(now)))
-            resized = resized or w.width() != width
+            resized = resized or w.size() != dimensions
             action = self.actions.get(timer.id)
             if action is not None:
                 action.setText(self._active_label(timer))
         screen = self.app.primaryScreen()
-        if resized or (screen and screen.availableGeometry() != self._geometry):
+        if resized or (screen and (screen.geometry(), screen.availableGeometry()) != self._geometry):
             self._layout()
 
     def _play_sound(self, volume=None):
@@ -213,8 +233,6 @@ class Controller:
             self.preferences = dialog.preferences()
             self.preferences.save(self.store)
             for timer in self.manager.active():
-                size = self.preferences.group_size if timer.group else self.preferences.individual_size
-                self.windows[timer.id].set_size(size)
                 self.windows[timer.id].set_opacity(self.preferences.opacity)
             self._layout()
 

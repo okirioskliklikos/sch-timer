@@ -1,11 +1,16 @@
 """Transparent, no-focus countdown windows; all drawing is text-shaped."""
+from math import ceil
 from PySide6.QtCore import Qt, QPoint, QPointF, QPropertyAnimation, QEasingCurve
 from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QWidget
 
 
+SHADOW_OFFSET = 6
+SHADOW_WIDTH = 9
+
+
 class TimerOverlay(QWidget):
-    def __init__(self, color: str, size: int, opacity: int = 75):
+    def __init__(self, color: str, size: int, opacity: int = 75, *, max_width=None):
         flags = (Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint
                  | Qt.WindowType.WindowStaysOnTopHint
                  | Qt.WindowType.WindowTransparentForInput
@@ -18,6 +23,8 @@ class TimerOverlay(QWidget):
         self.color = QColor(color)
         self._value = "00:00"
         self._size = size
+        self._font_size = size
+        self._max_width = max_width
         self._animation = None
         self._set_dimensions()
         self.set_opacity(opacity)
@@ -29,19 +36,35 @@ class TimerOverlay(QWidget):
         font = QFont("DejaVu Sans Mono")
         font.setStyleHint(QFont.StyleHint.Monospace)
         font.setBold(True)
-        font.setPixelSize(self._size)
+        font.setPixelSize(self._font_size)
         return font
 
-    def _set_dimensions(self):
-        path = QPainterPath()
-        # Reserve a stable width for the current number of digits.
-        path.addText(QPointF(0, 0), self._font(), "8" * (len(self._value) - 3) + ":88")
-        rect = path.boundingRect()
-        self.setFixedSize(int(rect.width() + 24), int(rect.height() + 22))
+    def _outline_width(self):
+        return max(1.5, min(4.0, self._font_size / 30))
 
-    def set_size(self, size: int):
-        if size != self._size:
+    def _padding(self):
+        return max(12, ceil(self._outline_width() / 2) + 2)
+
+    def _set_dimensions(self):
+        self._font_size = self._size
+        # Reserve a stable width for the current number of digits. If an
+        # unusually large font or portrait display would clip, scale to fit.
+        while True:
+            path = QPainterPath()
+            path.addText(QPointF(0, 0), self._font(), "8" * (len(self._value) - 3) + ":88")
+            rect = path.boundingRect()
+            padding = self._padding()
+            width = ceil(rect.width() + 2 * padding)
+            if self._max_width is None or width <= self._max_width or self._font_size == 1:
+                break
+            self._font_size = max(1, min(self._font_size - 1,
+                int(self._font_size * max(1, self._max_width - 2 * padding) / rect.width())))
+        self.setFixedSize(width, ceil(rect.height() + 2 * padding + SHADOW_OFFSET))
+
+    def set_size(self, size: int, *, max_width=None):
+        if size != self._size or max_width != self._max_width:
             self._size = size
+            self._max_width = max_width
             self._set_dimensions()
             self.update()
 
@@ -60,16 +83,16 @@ class TimerOverlay(QWidget):
         path.addText(QPointF(0, 0), self._font(), self._value)
         b = path.boundingRect()
         path.translate((self.width() - b.width()) / 2 - b.left(),
-                       (self.height() - b.height()) / 2 - b.top() - 1)
+                       (self.height() - SHADOW_OFFSET - b.height()) / 2 - b.top())
         shadow = QPainterPath(path)
-        shadow.translate(0, 2)
+        shadow.translate(0, SHADOW_OFFSET)
         painter.setBrush(QColor(0, 0, 0, 68))
-        for width, alpha in ((9, 25), (6, 42), (3, 80)):
+        for width, alpha in ((SHADOW_WIDTH, 25), (6, 42), (3, 80)):
             pen = QPen(QColor(0, 0, 0, alpha), width)
             pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
             painter.setPen(pen)
             painter.drawPath(shadow)
-        pen = QPen(QColor("#101010"), max(1.5, self._size / 30))
+        pen = QPen(QColor("#101010"), self._outline_width())
         pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
         painter.setPen(pen)
         painter.setBrush(self.color)

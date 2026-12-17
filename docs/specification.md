@@ -10,8 +10,8 @@ A lightweight desktop utility for teachers that displays countdowns on top of ex
 - Multiple individual timers form a list anchored at the bottom right of the screen. Each uses a randomly selected available color from the palette, avoiding duplicate active colors while possible.
 - A single group timer is shown large at the **top center** of the screen. Starting another group timer replaces the current one.
 - Both timer overlays default to 75% opacity (25% transparency of the drawn digits, outline and shadow); a shared adjustable opacity setting is persisted and applies to active and new timers.
-- Both overlay types display large, bold, tabular `MM:SS` digits with a thin black outline and soft dark shadow around the characters themselves; no visible rectangular background or frame. This maintains legibility over light and dark content.
-- Individual timer digits should be roughly 20% larger than the first mockup (approximately 43 rather than 36 preview pixels); group and individual sizes remain independently configurable. Preview pixels are illustrative, not fixed DPI-independent defaults.
+- Both overlay types display large, bold, tabular `MM:SS` digits with a thin black outline and soft dark shadow offset 6 logical pixels below the characters; no visible rectangular background or frame. This maintains legibility over light and dark content.
+- Individual and group font sizes are independently configurable from 2% to 35% of the shorter side of the primary screen (full geometry, not the available desktop area), defaulting to 4% and 9%. Active timers adapt to screen geometry changes and settings changes. The font is reduced only if needed to fit the available screen width.
 - On natural expiration, play a soft sound. Individual timers slide off the right edge; remaining individual timers reposition downward. Exact animation duration and group-expiration visuals are to be agreed.
 
 ## System tray menu
@@ -19,7 +19,7 @@ A lightweight desktop utility for teachers that displays countdowns on top of ex
 - Προσθήκη ομαδικού (Add group)
 - Ρυθμίσεις (Settings)
 
-Both Add submenus provide initial duration presets in minutes: 1, 2, 3, 4, 5, 7, 10, 15. Existing timers of the corresponding type are listed after the presets and before `Προσαρμογή…` (Custom…). Selecting an active timer removes it. Custom opens a dialog requesting minutes and starts the chosen timer after confirmation. The settings dialog allows the user to configure visible duration presets and timer sizes for each type independently. It also provides a shared opacity slider and an alert volume slider (0–100%; initial value 35%, 0% is silent). A sound-test button plays the same tone used at expiration, without starting a timer, using the current slider value before saving, with playback status. The saved volume applies to natural expiration; only WAV amplitude changes, not the system mixer. The system beep fallback has system-controlled volume and is not triggered when the requested volume is zero. Settings is a separate top-level window with the School Timer application icon in the taskbar.
+Both Add submenus provide initial duration presets in minutes: 1, 2, 3, 4, 5, 7, 10, 15. Existing timers of the corresponding type are listed after the presets and before `Προσαρμογή…` (Custom…). Selecting an active timer removes it. Custom opens a dialog requesting minutes and starts the chosen timer after confirmation. The settings dialog allows the user to configure a single shared list of visible duration presets (Γρήγορη Πρόσβαση) for both timer types and independently configure their percentage sizes. It also provides a shared opacity slider and an alert volume slider (0–100%; initial value 35%, 0% is silent). A sound-test button plays the same tone used at expiration, without starting a timer, using the current slider value before saving, with playback status. The saved volume applies to natural expiration; only WAV amplitude changes, not the system mixer. The system beep fallback has system-controlled volume and is not triggered when the requested volume is zero. Existing separate preset lists migrate to their union; existing pixel sizes migrate to the nearest allowed percentage of the current primary screen’s shorter side. Settings is a separate top-level window with the School Timer application icon in the taskbar.
 
 ## Identity and distribution
 - Display name: **School Timer**.
@@ -32,7 +32,7 @@ Both Add submenus provide initial duration presets in minutes: 1, 2, 3, 4, 5, 7,
 Python 3.11+, PySide6/Qt for UI, separate countdown domain logic with a monotonic clock, platform-specific integration where necessary, pytest, PyInstaller and Inno Setup. The initial implementation uses Python 3.11+, PySide6/Qt, monotonic countdowns, persistent QSettings, and pytest-compatible unittest tests. Only PySide6-Essentials is required: expiration audio uses PCM WAV playback (standard-library winsound on Windows; an available system audio command on Linux), with a system beep fallback. Qt Multimedia and FFmpeg are not required. PyInstaller/Inno Setup packaging and native platform behavior will be validated in later PRs.
 
 ## Open decisions
-- Exact overlay font, default pixel sizes with DPI scaling, individual color palette and animation timing.
+- Exact overlay font, individual color palette and animation timing.
 - Multi-monitor placement, fullscreen behavior, startup options and settings persistence.
 - Group expiration effects, sound assets and behavior when the system sleeps.
 - Installer details and real 16×16 tray visibility validation.
