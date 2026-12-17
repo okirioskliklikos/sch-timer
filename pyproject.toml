@@ -16,6 +16,7 @@ sch-timer = "sch_timer.app:main"
 [project.optional-dependencies]
 dev = ["pytest>=8"]
 assets = ["Pillow>=10"]
+installer = ["Pillow>=10", "pyinstaller>=6.11,<7"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -25,3 +26,4 @@ sch_timer = ["assets/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+

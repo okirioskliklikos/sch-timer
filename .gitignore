@@ -16,3 +16,7 @@ dist/
 .vscode/
 .DS_Store
 Thumbs.db
+
+
+# Local record of the last successful installer build
+.installer-version
